@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react"
+import React, { useEffect, useRef, useState } from "react"
 import SplitPane from "react-split-pane"
 import styled from "styled-components"
 import { Alert, combinedAlerts } from "./alerts"
@@ -7,6 +7,7 @@ import HeaderBar, { HeaderBarPage } from "./HeaderBar"
 import { LogUpdateAction, LogUpdateEvent, useLogStore } from "./LogStore"
 import OverviewResourceDetails from "./OverviewResourceDetails"
 import OverviewResourceSidebar from "./OverviewResourceSidebar"
+import { usePersistentState } from "./BrowserStorage"
 import "./Resizer.scss"
 import { useResourceNav } from "./ResourceNav"
 import { useSidebarContext } from "./SidebarContext"
@@ -46,6 +47,17 @@ let Main = styled.div`
   }
 `
 
+// Guards against bad or out-of-range values in storage. The open sidebar is
+// never narrower than its default width (see OverviewResourceSidebar), and never
+// wider than the window.
+function sanitizeSidebarWidth(width: unknown): number {
+  if (typeof width !== "number" || !isFinite(width)) {
+    return Width.sidebarDefault
+  }
+  const max = Math.max(Width.sidebarDefault, window.innerWidth - 100)
+  return Math.min(Math.max(width, Width.sidebarDefault), max)
+}
+
 export default function OverviewResourcePane(props: OverviewResourcePaneProps) {
   let nav = useResourceNav()
   const logStore = useLogStore()
@@ -69,18 +81,29 @@ export default function OverviewResourcePane(props: OverviewResourcePaneProps) {
   const { isSidebarOpen, setSidebarOpen, setSidebarClosed } =
     useSidebarContext()
 
-  const [paneSize, setPaneSize] = useState<number>(
-    isSidebarOpen ? Width.sidebarDefault : Width.sidebarMinimum
+  // The sidebar width (when open) is saved in localStorage so it survives
+  // page refreshes.
+  const [savedWidth, setSavedWidth] = usePersistentState<number>(
+    "sidebar-width",
+    Width.sidebarDefault
   )
+  const openWidth = sanitizeSidebarWidth(savedWidth)
+
+  const [paneSize, setPaneSize] = useState<number>(
+    isSidebarOpen ? openWidth : Width.sidebarMinimum
+  )
+
+  // The most recent size reported while dragging, used to save on release.
+  const draggedSize = useRef<number>(openWidth)
 
   // listen for changes from sidebar context in case it was toggled instead
   // being dragged past a breakpoint.
   useEffect(() => {
     setPaneSize(
-      isSidebarOpen ? Width.sidebarDefault : Width.sidebarMinimum + 0.01
+      isSidebarOpen ? openWidth : Width.sidebarMinimum + 0.01
       // adds 0.01 so there's still a state diff when the user releases after dragging
     )
-  }, [isSidebarOpen])
+  }, [isSidebarOpen, openWidth])
 
   const [truncateCount, setTruncateCount] = useState<number>(0)
 
@@ -112,6 +135,7 @@ export default function OverviewResourcePane(props: OverviewResourcePaneProps) {
   )
 
   const handleSplitPaneResize = (newSize: number) => {
+    draggedSize.current = newSize
     if (newSize < Width.sidebarBreakpoint && isSidebarOpen) {
       setSidebarClosed()
     } else if (newSize >= Width.sidebarBreakpoint && !isSidebarOpen) {
@@ -134,12 +158,19 @@ export default function OverviewResourcePane(props: OverviewResourcePaneProps) {
           split="vertical"
           size={paneSize}
           minSize={Width.sidebarMinimum}
+          onDragStarted={() => {
+            draggedSize.current = paneSize
+          }}
           onChange={handleSplitPaneResize}
-          onDragFinished={() =>
-            setPaneSize(
-              isSidebarOpen ? Width.sidebarDefault : Width.sidebarMinimum
-            )
-          }
+          onDragFinished={() => {
+            if (draggedSize.current >= Width.sidebarBreakpoint) {
+              const width = sanitizeSidebarWidth(draggedSize.current)
+              setSavedWidth(width)
+              setPaneSize(width)
+            } else {
+              setPaneSize(Width.sidebarMinimum)
+            }
+          }}
         >
           <OverviewResourceSidebar {...props} name={name} />
           <OverviewResourceDetails
