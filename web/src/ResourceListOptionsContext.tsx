@@ -34,7 +34,7 @@ export function isResourceStatusFilter(
 }
 
 export type ResourceListOptions = {
-  alertsOnTop: boolean // Note: this is only used/implemented in OverviewSidebar
+  alertsOnTop: boolean
   resourceNameFilter: string
   resourceStatusFilter: ResourceStatusFilter | ""
   showDisabledResources: boolean

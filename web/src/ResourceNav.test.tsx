@@ -1,9 +1,7 @@
 import { render, RenderOptions, screen } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
-import React, { ChangeEvent, useState } from "react"
-import { act } from "react-dom/test-utils"
-import { MemoryRouter } from "react-router"
-import { useLocation, useNavigate } from "react-router-dom"
+import React, { act, ChangeEvent, useState } from "react"
+import { MemoryRouter, useLocation, useNavigate } from "react-router"
 import { ResourceNavProvider, useResourceNav } from "./ResourceNav"
 import { ResourceName } from "./types"
 
@@ -55,10 +53,7 @@ function customRender(
     }
   return render(<TestResourceNavConsumer />, {
     wrapper: ({ children }) => (
-      <MemoryRouter
-        initialEntries={wrapperOptions.initialEntries || ["/"]}
-        future={{ v7_startTransition: true, v7_relativeSplatPath: true }}
-      >
+      <MemoryRouter initialEntries={wrapperOptions.initialEntries || ["/"]}>
         <ResourceNavProvider validateResource={validateResource}>
           {children}
         </ResourceNavProvider>
@@ -146,9 +141,7 @@ describe("ResourceNavContext", () => {
 
     let validateResource = () => true
     let { rerender } = render(
-      <MemoryRouter
-        future={{ v7_startTransition: true, v7_relativeSplatPath: true }}
-      >
+      <MemoryRouter>
         <ResourceNavProvider validateResource={validateResource}>
           <FakeEl />
         </ResourceNavProvider>
@@ -159,9 +152,7 @@ describe("ResourceNavContext", () => {
 
     // Make sure we don't re-render on a no-op update.
     rerender(
-      <MemoryRouter
-        future={{ v7_startTransition: true, v7_relativeSplatPath: true }}
-      >
+      <MemoryRouter>
         <ResourceNavProvider validateResource={validateResource}>
           <FakeEl />
         </ResourceNavProvider>

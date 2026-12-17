@@ -27,6 +27,11 @@ import (
 	"github.com/tilt-dev/tilt/pkg/model"
 )
 
+// Docker evidently records the container start time asynchronously, so it can actually be AFTER
+// the first log timestamps (also reported by Docker), so we pad it by a second to reduce the
+// number of potentially duplicative logs
+var logStartTimePadding = -time.Second
+
 type ContainerInfo struct {
 	ID    string
 	State *v1alpha1.DockerContainerState
@@ -151,7 +156,11 @@ func (r *Reconciler) manageLogWatch(ctx context.Context, nn types.NamespacedName
 	// Docker evidently records the container start time asynchronously, so it can actually be AFTER
 	// the first log timestamps (also reported by Docker), so we pad it by a second to reduce the
 	// number of potentially duplicative logs
-	startWatchTime := containerState.StartedAt.Time.Add(-time.Second)
+	startWatchTime := containerState.StartedAt.Time.Add(logStartTimePadding)
+	if obj.Spec.SinceTime != nil && obj.Spec.SinceTime.Time.After(startWatchTime) {
+		startWatchTime = obj.Spec.SinceTime.Time.Add(logStartTimePadding)
+	}
+
 	if result.watch != nil {
 		if !result.watch.Done() {
 			// watcher is already running

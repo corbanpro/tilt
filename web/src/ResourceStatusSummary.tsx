@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from "react"
-import { Link } from "react-router-dom"
+import { Link } from "react-router"
 import styled from "styled-components"
 import { ReactComponent as CheckmarkSmallSvg } from "./assets/svg/checkmark-small.svg"
 import { ReactComponent as CloseSvg } from "./assets/svg/close.svg"
@@ -471,6 +471,12 @@ export function ResourceNotification(props: {
   const [notification, setNotification] = useState<Notification | undefined>()
 
   useEffect(() => {
+    // The Notification API isn't available in every context (older browsers,
+    // insecure origins, and the jsdom test environment), so feature-detect
+    // before touching it.
+    if (typeof Notification === "undefined") {
+      return
+    }
     try {
       Notification.requestPermission().then((result) =>
         setAllowed(result === "granted")

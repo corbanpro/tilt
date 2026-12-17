@@ -128,8 +128,9 @@ func (c *upCmd) run(ctx context.Context, args []string) error {
 	termMode := c.initialTermMode(isTTY)
 
 	cmdUpTags := engineanalytics.CmdTags(map[string]string{
-		"update_mode": updateModeFlag, // before 7/8/20 this was just called "mode"
-		"term_mode":   strconv.Itoa(int(termMode)),
+		"update_mode":   updateModeFlag, // before 7/8/20 this was just called "mode"
+		"term_mode":     strconv.Itoa(int(termMode)),
+		"port_forwards": strconv.FormatBool(portForwardsFlag),
 	})
 
 	generateTiltfileResult, err := maybeGenerateTiltfile(c.fileName)
@@ -151,15 +152,12 @@ func (c *upCmd) run(ctx context.Context, args []string) error {
 	log.Print(startLine)
 	log.Print(buildStamp())
 
-	if ok, reason := analytics.IsAnalyticsDisabledFromEnv(); ok {
-		log.Printf("Tilt analytics disabled: %s", reason)
-	}
-
-	cmdUpDeps, err := wireCmdUp(ctx, a, cmdUpTags, "up")
+	cmdUpDeps, cleanup, err := wireCmdUp(ctx, a, cmdUpTags, "up")
 	if err != nil {
 		deferred.SetOutput(deferred.Original())
 		return err
 	}
+	defer cleanup()
 
 	upper := cmdUpDeps.Upper
 	if termMode == store.TerminalModePrompt {

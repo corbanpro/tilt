@@ -87,9 +87,7 @@ const testCountsAllDisabled: StatusCounts = {
 
 it("shows the counts it's given", () => {
   render(
-    <MemoryRouter
-      future={{ v7_startTransition: true, v7_relativeSplatPath: true }}
-    >
+    <MemoryRouter>
       <ResourceGroupStatus
         counts={testCounts}
         healthyLabel="healthy"
@@ -114,9 +112,7 @@ it("shows the counts it's given", () => {
 
 it("links to warning and unhealthy resources when `linkToLogFilters` is true", () => {
   render(
-    <MemoryRouter
-      future={{ v7_startTransition: true, v7_relativeSplatPath: true }}
-    >
+    <MemoryRouter>
       <ResourceGroupStatus
         counts={testCounts}
         healthyLabel="healthy"
@@ -140,9 +136,7 @@ it("links to warning and unhealthy resources when `linkToLogFilters` is true", (
 it("filters by status instead of linking to logs when a toggle handler is set", () => {
   const onStatusFilterToggle = jest.fn()
   render(
-    <MemoryRouter
-      future={{ v7_startTransition: true, v7_relativeSplatPath: true }}
-    >
+    <MemoryRouter>
       <ResourceGroupStatus
         counts={testCounts}
         healthyLabel="healthy"
@@ -169,9 +163,7 @@ it("filters by status instead of linking to logs when a toggle handler is set", 
 
 it("keeps the active status visible so the filter can be cleared at zero", () => {
   render(
-    <MemoryRouter
-      future={{ v7_startTransition: true, v7_relativeSplatPath: true }}
-    >
+    <MemoryRouter>
       <ResourceGroupStatus
         counts={{ ...testCounts, pending: 0 }}
         healthyLabel="healthy"
@@ -193,9 +185,7 @@ it("keeps the active status visible so the filter can be cleared at zero", () =>
 
 it("does NOT link to warning and unhealthy resources when `linkToLogFilters` is false", () => {
   render(
-    <MemoryRouter
-      future={{ v7_startTransition: true, v7_relativeSplatPath: true }}
-    >
+    <MemoryRouter>
       <ResourceGroupStatus
         counts={testCounts}
         healthyLabel="healthy"
@@ -257,9 +247,7 @@ describe("clicking status indicators", () => {
       resourceWithUpdateStatus("building-resource", UpdateStatus.InProgress),
     ]
     render(
-      <MemoryRouter
-        future={{ v7_startTransition: true, v7_relativeSplatPath: true }}
-      >
+      <MemoryRouter>
         <tiltfileKeyContext.Provider value="test">
           <ResourceListOptionsProvider>
             <AllResourceStatusSummary

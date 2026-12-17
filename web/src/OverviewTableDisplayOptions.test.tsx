@@ -23,10 +23,7 @@ const DisplayOptions = ({
     [Flag.Labels]: true,
   })
   return (
-    <MemoryRouter
-      initialEntries={["/"]}
-      future={{ v7_startTransition: true, v7_relativeSplatPath: true }}
-    >
+    <MemoryRouter initialEntries={["/"]}>
       <FeaturesTestProvider value={features}>
         <ResourceGroupsContextProvider>
           <ResourceListOptionsProvider
@@ -53,5 +50,21 @@ describe("collapse-all button", () => {
     let view = nResourceWithLabelsView(3)
     const { container } = render(DisplayOptions({ view }))
     userEvent.click(screen.getByTitle("Collapse All"))
+  })
+})
+
+describe("alerts on top checkbox", () => {
+  afterEach(() => sessionStorage.clear())
+
+  it("turns alerts-on-top sorting on and off", () => {
+    let view = nResourceWithLabelsView(3)
+    render(DisplayOptions({ view }))
+    const checkbox = screen.getByRole("checkbox", { name: "Alerts on top" })
+
+    expect(checkbox).not.toBeChecked()
+    userEvent.click(checkbox)
+    expect(checkbox).toBeChecked()
+    userEvent.click(checkbox)
+    expect(checkbox).not.toBeChecked()
   })
 })

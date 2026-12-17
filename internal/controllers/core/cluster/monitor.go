@@ -96,11 +96,17 @@ func (c *clusterHealthMonitor) run(ctx context.Context, clusterNN types.Namespac
 
 	ticker := c.clock.NewTicker(clientHealthPollInterval)
 	defer ticker.Stop()
+
+	var failureCount int
 	for {
 		err := doKubernetesHealthCheck(ctx, conn.k8sClient)
 		if err != nil {
-			c.UpdateStatus(ctx, clusterNN, err.Error())
+			failureCount++
+			if failureCount >= clientHealthFailureThreshold {
+				c.UpdateStatus(ctx, clusterNN, err.Error())
+			}
 		} else {
+			failureCount = 0
 			c.UpdateStatus(ctx, clusterNN, "")
 		}
 

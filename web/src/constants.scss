@@ -7,30 +7,154 @@ $font-size-small: 16px;
 $font-size-smallest: 13px;
 $font-size-icon: 24px;
 
-// COLORS
-// Monochrome
-$color-white: #ffffff;
-$color-off-white: #eef1f1;
-$color-black: #000000;
-$color-gray-50: #586e75; // Solarized base01
-$color-gray-30: #073642; // Solarized base02
-$color-gray-20: #002b36; // Solarized base03 (darkest bg tone)
-$color-gray-10: #001b20; // Brand
+// COLORS — CSS custom properties for theme support
 
-// Legacy grayscale
-$color-gray-darker: #00242d;
-$color-gray-lightest: #93a1a1; // Solarized base1 (darkest content tone)
+:root {
+  // Monochrome
+  --color-white: #ffffff;
+  --color-off-white: #eef1f1;
+  --color-black: #000000;
+  --color-gray-70: #CCDADE;
+  --color-gray-60: #7095A0;
+  --color-gray-50: #586e75; // Solarized base01
+  --color-gray-40: #2D4D55;
+  --color-gray-30: #073642; // Solarized base02
+  --color-gray-20: #002b36; // Solarized base03 (darkest bg tone)
+  --color-gray-10: #001b20; // Brand
+  --color-gray-darker: #00242d;
+  --color-gray-lightest: #93a1a1; // Solarized base1 (darkest content tone)
 
-// Brand Colors
-$color-green: #20ba31;
-$color-green-light: #70d37b;
-$color-blue: #03c7d3;
-$color-blue-light: #5edbe3;
-$color-blue-dark: #007d82;
-$color-purple: #6378ba;
-$color-red: #f6685c;
-$color-pink: #ef5aa0;
-$color-yellow: #fcb41e;
+  // Brand Colors
+  --color-green: #20ba31;
+  --color-green-light: #70d37b;
+  --color-blue: #03c7d3;
+  --color-blue-light: #5edbe3;
+  --color-blue-dark: #007d82;
+  --color-purple: #6378ba;
+  --color-red: #f6685c;
+  --color-red-light: #f7aaa4;
+  --color-pink: #ef5aa0;
+  --color-yellow: #fcb41e;
+  --color-yellow-light: #fdcf6f;
+
+  // RGB variants for use with rgba()
+  --color-white-rgb: 255, 255, 255;
+  --color-black-rgb: 0, 0, 0;
+  --color-gray-60-rgb: 112, 149, 160;
+  --color-gray-50-rgb: 88, 110, 117;
+  --color-gray-30-rgb: 7, 54, 66;
+  --color-gray-20-rgb: 0, 43, 54;
+  --color-gray-10-rgb: 0, 27, 32;
+  --color-gray-lightest-rgb: 147, 161, 161;
+  --color-blue-rgb: 3, 199, 211;
+  --color-green-rgb: 32, 186, 49;
+  --color-red-rgb: 246, 104, 92;
+  --color-yellow-rgb: 252, 180, 30;
+
+  // Terminal (ANSI) colors in the log pane
+  --color-ansi-black: #000000;
+  --color-ansi-red: #f6685c;
+  --color-ansi-green: #20ba31;
+  --color-ansi-yellow: #fcb41e;
+  --color-ansi-blue: #03c7d3;
+  --color-ansi-magenta: #6378ba;
+  --color-ansi-cyan: #5edbe3;
+  --color-ansi-white: #ffffff;
+  --color-ansi-bright-black: #586e75;
+  --color-ansi-bright-red: #f7aaa4;
+  --color-ansi-bright-green: #70d37b;
+  --color-ansi-bright-yellow: #fdcf6f;
+  --color-ansi-bright-blue: #5edbe3;
+  --color-ansi-bright-magenta: #6378ba;
+  --color-ansi-bright-cyan: #55ffff;
+  --color-ansi-bright-white: #ffffff;
+}
+
+// Light palette, based on docs.tilt.dev (tilt-dev/tilt.build, src/_sass/tilt.scss).
+// "Darkened" colors keep the source color's hue and are darkened until they
+// reach the given contrast ratio against gray-30.
+[data-theme="light"] {
+  // Monochrome — inverted for light
+  --color-white: #002b36; // Solarized base03, a step darker than docs text
+  --color-off-white: #073642; // docs text
+  --color-black: #ffffff; // docs white
+  --color-gray-70: #2D4D55; // between docs text and docs gray
+  --color-gray-60: #566C73; // docs gray #586E75, darkened to 4.5:1
+  --color-gray-50: #64797F; // docs gray #586E75, lightened for borders and icons
+  --color-gray-40: #C4D2D6; // docs gray-lighter #CCDADE, darkened to separate surfaces
+  --color-gray-30: #E4EAEB; // docs gray-lightest #EEF1F1, darkened to separate surfaces
+  --color-gray-20: #F1F4F5; // docs off-white #FAFBFC, darkened to separate surfaces
+  --color-gray-10: #ffffff; // docs white
+  --color-gray-darker: #F8FAFA; // between gray-10 and gray-20
+  --color-gray-lightest: #566C73; // docs gray #586E75, darkened to 4.5:1
+
+  // Brand Colors
+  --color-green: #029B1F; // docs green #20BA31, darkened to 3:1
+  --color-green-light: #007A15; // docs green #20BA31, darkened to 4.5:1 for hover
+  --color-blue: #01949D; // docs blue #03C7D3, darkened to 3:1
+  --color-blue-light: #03747C; // docs blue #03C7D3, darkened to 4.5:1 for hover
+  --color-blue-dark: #02555B; // docs blue #03C7D3, darkened to 7:1
+  --color-purple: #6378ba; // dark-theme purple, already above 3:1
+  --color-red: #E3574D; // docs red #F6685C, darkened to 3:1
+  --color-red-light: #f7aaa4; // same as dark theme
+  --color-pink: #E14D94; // docs pink #EF5AA0, darkened to 3:1
+  --color-yellow: #B17C03; // docs yellow #FCB41E, darkened to 3:1
+  --color-yellow-light: #8C6100; // docs yellow #FCB41E, darkened to 4.5:1 for hover
+
+  // RGB variants for light theme
+  --color-white-rgb: 0, 43, 54;
+  --color-black-rgb: 255, 255, 255;
+  --color-gray-60-rgb: 86, 108, 115;
+  --color-gray-50-rgb: 100, 121, 127;
+  --color-gray-30-rgb: 228, 234, 235;
+  --color-gray-20-rgb: 241, 244, 245;
+  --color-gray-10-rgb: 255, 255, 255;
+  --color-gray-lightest-rgb: 86, 108, 115;
+  --color-blue-rgb: 1, 148, 157;
+  --color-green-rgb: 2, 155, 31;
+  --color-red-rgb: 227, 87, 77;
+  --color-yellow-rgb: 177, 124, 3;
+
+  // Terminal (ANSI) colors in the log pane
+  --color-ansi-black: #000000; // same as dark theme
+  --color-ansi-red: #C1362F; // dark-theme #f6685c, darkened to 4.5:1
+  --color-ansi-green: #007A15; // dark-theme #20ba31, darkened to 4.5:1
+  --color-ansi-yellow: #8C6100; // dark-theme #fcb41e, darkened to 4.5:1
+  --color-ansi-blue: #03747C; // dark-theme #03c7d3, darkened to 4.5:1
+  --color-ansi-magenta: #5266A7; // dark-theme #6378ba, darkened to 4.5:1
+  --color-ansi-cyan: #03757B; // dark-theme #5edbe3, darkened to 4.5:1
+  --color-ansi-white: #002b36; // main text color (--color-white)
+  --color-ansi-bright-black: #566C73; // dark-theme #586e75, darkened to 4.5:1
+  --color-ansi-bright-red: #9A5652; // dark-theme #f7aaa4, darkened to 4.5:1
+  --color-ansi-bright-green: #027A27; // dark-theme #70d37b, darkened to 4.5:1
+  --color-ansi-bright-yellow: #876300; // dark-theme #fdcf6f, darkened to 4.5:1
+  --color-ansi-bright-blue: #03757B; // dark-theme #5edbe3, darkened to 4.5:1
+  --color-ansi-bright-magenta: #5266A7; // dark-theme #6378ba, darkened to 4.5:1
+  --color-ansi-bright-cyan: #037576; // dark-theme #55ffff, darkened to 4.5:1
+  --color-ansi-bright-white: #002b36; // main text color (--color-white)
+}
+
+// SCSS convenience variables referencing CSS vars
+$color-white: var(--color-white);
+$color-off-white: var(--color-off-white);
+$color-black: var(--color-black);
+$color-gray-50: var(--color-gray-50);
+$color-gray-30: var(--color-gray-30);
+$color-gray-20: var(--color-gray-20);
+$color-gray-10: var(--color-gray-10);
+$color-gray-darker: var(--color-gray-darker);
+$color-gray-lightest: var(--color-gray-lightest);
+$color-green: var(--color-green);
+$color-green-light: var(--color-green-light);
+$color-blue: var(--color-blue);
+$color-blue-light: var(--color-blue-light);
+$color-blue-dark: var(--color-blue-dark);
+$color-purple: var(--color-purple);
+$color-red: var(--color-red);
+$color-pink: var(--color-pink);
+$color-yellow: var(--color-yellow);
+// Text and icons on a brand-color fill. Stays white in both themes.
+$color-on-accent: #ffffff;
 
 $translucent: 0.3;
 $translucent-ish: 0.7;
@@ -41,7 +165,6 @@ $spacing-unit: 32px;
 $topbar-height: $spacing-unit * 2.25;
 $tabnav-height: $topbar-height;
 $tabnav-width: 160px; // Fits our current labels
-$analyticsNudge-height: $tabnav-height * 1.5;
 $alert-badge: $spacing-unit * 0.75;
 $modal-width: $spacing-unit * 15;
 
@@ -56,7 +179,6 @@ $statusbar-height: $spacing-unit * 1.5; // Height.statusbar
 
 // Z-Index
 $z-modal: 3000;
-$z-analyticsNudge: 2000;
 
 // MISC
 $animation-timing: 200ms;

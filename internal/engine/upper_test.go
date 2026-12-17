@@ -593,7 +593,6 @@ func (b *fakeBuildAndDeployer) completeBuild(key string) {
 }
 
 func TestUpper_Up(t *testing.T) {
-	t.Parallel()
 	f := newTestFixture(t)
 	manifest := f.newManifest("foobar")
 
@@ -627,7 +626,6 @@ func TestUpper_Up(t *testing.T) {
 }
 
 func TestUpper_UpK8sEntityOrdering(t *testing.T) {
-	t.Parallel()
 	f := newTestFixture(t, fixtureOptions{engineMode: &store.EngineModeCI})
 	f.useRealTiltfileLoader()
 
@@ -662,7 +660,6 @@ func TestUpper_UpK8sEntityOrdering(t *testing.T) {
 }
 
 func TestUpper_CI(t *testing.T) {
-	t.Parallel()
 	f := newTestFixture(t, fixtureOptions{engineMode: &store.EngineModeCI})
 
 	manifest := f.newManifest("foobar")
@@ -687,7 +684,6 @@ func TestUpper_CI(t *testing.T) {
 }
 
 func TestFirstBuildFails_Up(t *testing.T) {
-	t.Parallel()
 	if runtime.GOOS == "windows" {
 		t.Skip("flaky on windows")
 	}
@@ -713,7 +709,6 @@ func TestFirstBuildFails_Up(t *testing.T) {
 }
 
 func TestFirstBuildCancels_Up(t *testing.T) {
-	t.Parallel()
 	f := newTestFixture(t)
 	manifest := f.newManifest("foobar")
 	f.SetNextBuildError(context.Canceled)
@@ -729,7 +724,6 @@ func TestFirstBuildCancels_Up(t *testing.T) {
 }
 
 func TestFirstBuildFails_CI(t *testing.T) {
-	t.Parallel()
 	f := newTestFixture(t, fixtureOptions{engineMode: &store.EngineModeCI})
 	manifest := f.newManifest("foobar")
 	buildFailedToken := errors.New("doesn't compile")
@@ -760,7 +754,6 @@ func TestFirstBuildFails_CI(t *testing.T) {
 }
 
 func TestCIIgnoresDisabledResources(t *testing.T) {
-	t.Parallel()
 	f := newTestFixture(t, fixtureOptions{engineMode: &store.EngineModeCI})
 
 	m1 := f.newManifest("m1")
@@ -786,7 +779,6 @@ func TestCIIgnoresDisabledResources(t *testing.T) {
 }
 
 func TestConfigFileChangeClearsBuildStateToForceImageBuild(t *testing.T) {
-	t.Parallel()
 	f := newTestFixture(t)
 	f.useRealTiltfileLoader()
 
@@ -820,7 +812,6 @@ k8s_yaml('snack.yaml')
 }
 
 func TestMultipleChangesOnlyDeployOneManifest(t *testing.T) {
-	t.Parallel()
 	f := newTestFixture(t)
 	f.useRealTiltfileLoader()
 
@@ -884,7 +875,6 @@ k8s_resource('doggos', new_name='quux')
 }
 
 func TestSecondResourceIsBuilt(t *testing.T) {
-	t.Parallel()
 	f := newTestFixture(t)
 	f.useRealTiltfileLoader()
 
@@ -927,7 +917,6 @@ k8s_resource('doggos', new_name='quux')  # rename "doggos" --> "quux"
 }
 
 func TestConfigChange_NoOpChange(t *testing.T) {
-	t.Parallel()
 	f := newTestFixture(t)
 	f.useRealTiltfileLoader()
 
@@ -969,7 +958,6 @@ k8s_yaml('snack.yaml')`)
 }
 
 func TestConfigChange_TiltfileErrorAndFixWithNoChanges(t *testing.T) {
-	t.Parallel()
 	f := newTestFixture(t)
 	f.useRealTiltfileLoader()
 
@@ -1004,7 +992,6 @@ k8s_yaml('snack.yaml')`
 }
 
 func TestConfigChange_TiltfileErrorAndFixWithFileChange(t *testing.T) {
-	t.Parallel()
 	f := newTestFixture(t)
 	f.useRealTiltfileLoader()
 
@@ -1061,7 +1048,6 @@ k8s_yaml('snack.yaml')
 }
 
 func TestConfigChange_TriggerModeChangePropagatesButDoesntInvalidateBuild(t *testing.T) {
-	t.Parallel()
 	f := newTestFixture(t)
 	f.useRealTiltfileLoader()
 
@@ -1096,7 +1082,6 @@ trigger_mode(TRIGGER_MODE_MANUAL)`, origTiltfile)
 }
 
 func TestConfigChange_ManifestWithPendingChangesBuildsIfTriggerModeChangedToAuto(t *testing.T) {
-	t.Parallel()
 	f := newTestFixture(t)
 	f.useRealTiltfileLoader()
 
@@ -1144,7 +1129,6 @@ k8s_yaml('snack.yaml')`
 }
 
 func TestConfigChange_ManifestIncludingInitialBuildsIfTriggerModeChangedToManualAfterInitial(t *testing.T) {
-	t.Parallel()
 	f := newTestFixture(t)
 
 	foo := f.newManifest("foo").WithTriggerMode(model.TriggerModeManual)
@@ -1182,7 +1166,6 @@ func TestConfigChange_ManifestIncludingInitialBuildsIfTriggerModeChangedToManual
 }
 
 func TestConfigChange_FilenamesLoggedInManifestBuild(t *testing.T) {
-	t.Parallel()
 	f := newTestFixture(t)
 	f.useRealTiltfileLoader()
 
@@ -1218,7 +1201,6 @@ docker_build('gcr.io/windmill-public-containers/servantes/snack', './src', ignor
 }
 
 func TestConfigChange_LocalResourceChange(t *testing.T) {
-	t.Parallel()
 	f := newTestFixture(t)
 	f.useRealTiltfileLoader()
 
@@ -1244,7 +1226,6 @@ local_resource('local', 'echo red fish blue fish', deps='foo.bar')`)
 }
 
 func TestDockerRebuildWithChangedFiles(t *testing.T) {
-	t.Parallel()
 	f := newTestFixture(t)
 	df := `FROM golang
 ADD ./ ./
@@ -1278,7 +1259,6 @@ go build ./...
 }
 
 func TestHudUpdated(t *testing.T) {
-	t.Parallel()
 	f := newTestFixture(t)
 
 	manifest := f.newManifest("foobar")
@@ -1294,15 +1274,15 @@ func TestHudUpdated(t *testing.T) {
 	err := f.Stop()
 	assert.Equal(t, nil, err)
 
-	assert.Equal(t, 2, len(f.fakeHud().LastView.Resources))
-	assert.Equal(t, store.MainTiltfileManifestName, f.fakeHud().LastView.Resources[0].Name)
-	rv := f.fakeHud().LastView.Resources[1]
+	lastView := f.fakeHud().LastView()
+	assert.Equal(t, 2, len(lastView.Resources))
+	assert.Equal(t, store.MainTiltfileManifestName, lastView.Resources[0].Name)
+	rv := lastView.Resources[1]
 	assert.Equal(t, manifest.Name, rv.Name)
 	f.assertAllBuildsConsumed()
 }
 
 func TestDisabledHudUpdated(t *testing.T) {
-	t.Parallel()
 	if runtime.GOOS == "windows" {
 		t.Skip("TODO(nick): Investigate")
 	}
@@ -1343,7 +1323,6 @@ func TestDisabledHudUpdated(t *testing.T) {
 }
 
 func TestPodEvent(t *testing.T) {
-	t.Parallel()
 	f := newTestFixture(t)
 	manifest := f.newManifest("foobar")
 	pb := f.registerForDeployer(manifest)
@@ -1368,7 +1347,6 @@ func TestPodEvent(t *testing.T) {
 }
 
 func TestPodEventContainerStatus(t *testing.T) {
-	t.Parallel()
 	f := newTestFixture(t)
 	manifest := f.newManifest("foobar")
 	pb := f.registerForDeployer(manifest)
@@ -1408,7 +1386,6 @@ func TestPodEventContainerStatus(t *testing.T) {
 }
 
 func TestPodEventContainerStatusWithoutImage(t *testing.T) {
-	t.Parallel()
 	f := newTestFixture(t)
 	manifest := model.Manifest{
 		Name: model.ManifestName("foobar"),
@@ -1464,7 +1441,6 @@ func TestPodEventContainerStatusWithoutImage(t *testing.T) {
 }
 
 func TestPodEventUpdateByTimestamp(t *testing.T) {
-	t.Parallel()
 	f := newTestFixture(t)
 	manifest := f.newManifest("foobar")
 	pb := f.registerForDeployer(manifest)
@@ -1501,7 +1477,6 @@ func TestPodEventUpdateByTimestamp(t *testing.T) {
 }
 
 func TestPodForgottenOnDisable(t *testing.T) {
-	t.Parallel()
 	f := newTestFixture(t)
 	manifest := f.newManifest("foobar")
 	pb := f.registerForDeployer(manifest)
@@ -1528,7 +1503,6 @@ func TestPodForgottenOnDisable(t *testing.T) {
 }
 
 func TestPodEventUpdateByPodName(t *testing.T) {
-	t.Parallel()
 	f := newTestFixture(t)
 	manifest := f.newManifest("foobar")
 	pb := f.registerForDeployer(manifest)
@@ -1566,7 +1540,6 @@ func TestPodEventUpdateByPodName(t *testing.T) {
 }
 
 func TestPodEventIgnoreOlderPod(t *testing.T) {
-	t.Parallel()
 	f := newTestFixture(t)
 	manifest := f.newManifest("foobar")
 	pb := f.registerForDeployer(manifest)
@@ -1600,7 +1573,6 @@ func TestPodEventIgnoreOlderPod(t *testing.T) {
 }
 
 func TestPodContainerStatus(t *testing.T) {
-	t.Parallel()
 	f := newTestFixture(t)
 	manifest := f.newManifest("fe")
 	pb := f.registerForDeployer(manifest)
@@ -1644,7 +1616,6 @@ func TestPodContainerStatus(t *testing.T) {
 }
 
 func TestUpper_WatchDockerIgnoredFiles(t *testing.T) {
-	t.Parallel()
 	f := newTestFixture(t)
 	manifest := f.newManifest("foobar")
 	manifest = manifest.WithImageTarget(manifest.ImageTargetAt(0).
@@ -1669,7 +1640,6 @@ func TestUpper_WatchDockerIgnoredFiles(t *testing.T) {
 }
 
 func TestUpper_ShowErrorPodLog(t *testing.T) {
-	t.Parallel()
 	f := newTestFixture(t)
 
 	name := model.ManifestName("foobar")
@@ -1699,7 +1669,6 @@ func TestUpper_ShowErrorPodLog(t *testing.T) {
 }
 
 func TestUpperPodLogInCrashLoopThirdInstanceStillUp(t *testing.T) {
-	t.Parallel()
 	f := newTestFixture(t)
 
 	name := model.ManifestName("foobar")
@@ -1733,7 +1702,6 @@ func TestUpperPodLogInCrashLoopThirdInstanceStillUp(t *testing.T) {
 }
 
 func TestUpperPodLogInCrashLoopPodCurrentlyDown(t *testing.T) {
-	t.Parallel()
 	f := newTestFixture(t)
 
 	name := model.ManifestName("foobar")
@@ -1766,7 +1734,6 @@ func TestUpperPodLogInCrashLoopPodCurrentlyDown(t *testing.T) {
 }
 
 func TestUpperRecordPodWithMultipleContainers(t *testing.T) {
-	t.Parallel()
 	f := newTestFixture(t)
 
 	name := model.ManifestName("foobar")
@@ -1808,7 +1775,6 @@ func TestUpperRecordPodWithMultipleContainers(t *testing.T) {
 }
 
 func TestUpperProcessOtherContainersIfOneErrors(t *testing.T) {
-	t.Parallel()
 	f := newTestFixture(t)
 
 	name := model.ManifestName("foobar")
@@ -1850,7 +1816,6 @@ func TestUpperProcessOtherContainersIfOneErrors(t *testing.T) {
 }
 
 func TestUpper_ServiceEvent(t *testing.T) {
-	t.Parallel()
 	f := newTestFixture(t)
 
 	manifest := f.newManifest("foobar")
@@ -1883,7 +1848,6 @@ func TestUpper_ServiceEvent(t *testing.T) {
 }
 
 func TestUpper_ServiceEventRemovesURL(t *testing.T) {
-	t.Parallel()
 	f := newTestFixture(t)
 
 	manifest := f.newManifest("foobar")
@@ -1920,7 +1884,6 @@ func TestUpper_ServiceEventRemovesURL(t *testing.T) {
 }
 
 func TestUpper_PodLogs(t *testing.T) {
-	t.Parallel()
 	f := newTestFixture(t)
 
 	name := model.ManifestName("fe")
@@ -1939,7 +1902,6 @@ func TestUpper_PodLogs(t *testing.T) {
 }
 
 func TestK8sEventGlobalLogAndManifestLog(t *testing.T) {
-	t.Parallel()
 	f := newTestFixture(t)
 
 	name := model.ManifestName("fe")
@@ -1973,7 +1935,6 @@ func TestK8sEventGlobalLogAndManifestLog(t *testing.T) {
 }
 
 func TestK8sEventNotLoggedIfNoManifestForUID(t *testing.T) {
-	t.Parallel()
 	f := newTestFixture(t)
 
 	name := model.ManifestName("fe")
@@ -2000,7 +1961,6 @@ func TestK8sEventNotLoggedIfNoManifestForUID(t *testing.T) {
 }
 
 func TestHudExitNoError(t *testing.T) {
-	t.Parallel()
 	f := newTestFixture(t)
 	f.Start([]model.Manifest{})
 	f.store.Dispatch(hud.NewExitAction(nil))
@@ -2009,7 +1969,6 @@ func TestHudExitNoError(t *testing.T) {
 }
 
 func TestHudExitWithError(t *testing.T) {
-	t.Parallel()
 	f := newTestFixture(t)
 	f.Start([]model.Manifest{})
 	e := errors.New("helllllo")
@@ -2018,7 +1977,6 @@ func TestHudExitWithError(t *testing.T) {
 }
 
 func TestDockerComposeUp(t *testing.T) {
-	t.Parallel()
 	f := newTestFixture(t)
 	redis, server := f.setupDCFixture()
 
@@ -2034,7 +1992,6 @@ func TestDockerComposeUp(t *testing.T) {
 }
 
 func TestDockerComposeRedeployFromFileChange(t *testing.T) {
-	t.Parallel()
 	if runtime.GOOS == "windows" {
 		t.Skip("flaky on windows")
 	}
@@ -2052,7 +2009,6 @@ func TestDockerComposeRedeployFromFileChange(t *testing.T) {
 }
 
 func TestDockerComposeRecordsBuildLogs(t *testing.T) {
-	t.Parallel()
 	f := newTestFixture(t)
 	f.useRealTiltfileLoader()
 
@@ -2074,7 +2030,6 @@ func TestDockerComposeRecordsBuildLogs(t *testing.T) {
 }
 
 func TestDockerComposeBuildCompletedSetsStatusToUpIfSuccessful(t *testing.T) {
-	t.Parallel()
 	f := newTestFixture(t)
 	f.useRealTiltfileLoader()
 
@@ -2096,12 +2051,11 @@ func TestDockerComposeBuildCompletedSetsStatusToUpIfSuccessful(t *testing.T) {
 			t.Fatal("expected RuntimeState to be docker compose, but it wasn't")
 		}
 		assert.Equal(t, expected, state.ContainerID)
-		assert.Equal(t, v1alpha1.RuntimeStatusOK, state.RuntimeStatus())
+		assert.Equal(t, v1alpha1.RuntimeStatusOK, state.RuntimeStatus(m1))
 	})
 }
 
 func TestDockerComposeStopOnDisable(t *testing.T) {
-	t.Parallel()
 	f := newTestFixture(t)
 	f.useRealTiltfileLoader()
 
@@ -2129,7 +2083,6 @@ func TestDockerComposeStopOnDisable(t *testing.T) {
 }
 
 func TestDockerComposeStartOnReenable(t *testing.T) {
-	t.Parallel()
 	f := newTestFixture(t)
 	f.useRealTiltfileLoader()
 
@@ -2157,7 +2110,6 @@ func TestDockerComposeStartOnReenable(t *testing.T) {
 }
 
 func TestEmptyTiltfile(t *testing.T) {
-	t.Parallel()
 	f := newTestFixture(t)
 	f.useRealTiltfileLoader()
 	f.WriteFile("Tiltfile", "")
@@ -2189,7 +2141,6 @@ func TestEmptyTiltfile(t *testing.T) {
 }
 
 func TestUpperStart(t *testing.T) {
-	t.Parallel()
 	f := newTestFixture(t)
 	f.useRealTiltfileLoader()
 
@@ -2224,7 +2175,6 @@ func TestUpperStart(t *testing.T) {
 }
 
 func TestWatchManifestsWithCommonAncestor(t *testing.T) {
-	t.Parallel()
 	f := newTestFixture(t)
 	m1, m2 := NewManifestsWithCommonAncestor(f)
 	f.Start([]model.Manifest{m1, m2})
@@ -2277,7 +2227,6 @@ func TestWatchManifestsWithCommonAncestor(t *testing.T) {
 }
 
 func TestConfigChangeThatChangesManifestIsIncludedInManifestsChangedFile(t *testing.T) {
-	t.Parallel()
 	// https://app.clubhouse.io/windmill/story/5701/test-testconfigchangethatchangesmanifestisincludedinmanifestschangedfile-is-flaky
 	t.Skip("TODO(nick): fix this")
 
@@ -2314,41 +2263,7 @@ k8s_yaml('snack.yaml')`
 	})
 }
 
-func TestSetAnalyticsOpt(t *testing.T) {
-	t.Parallel()
-	f := newTestFixture(t)
-
-	opt := func(ia InitAction) InitAction {
-		ia.AnalyticsUserOpt = analytics.OptIn
-		return ia
-	}
-
-	f.Start([]model.Manifest{}, opt)
-	f.store.Dispatch(store.AnalyticsUserOptAction{Opt: analytics.OptOut})
-	f.WaitUntil("opted out", func(state store.EngineState) bool {
-		return state.AnalyticsEffectiveOpt() == analytics.OptOut
-	})
-
-	// if we don't wait for 1 here, it's possible the state flips to out and back to in before the subscriber sees it,
-	// and we end up with no events
-	f.opter.WaitUntilCount(t, 1)
-
-	f.store.Dispatch(store.AnalyticsUserOptAction{Opt: analytics.OptIn})
-	f.WaitUntil("opted in", func(state store.EngineState) bool {
-		return state.AnalyticsEffectiveOpt() == analytics.OptIn
-	})
-
-	f.opter.WaitUntilCount(t, 2)
-
-	err := f.Stop()
-	if !assert.NoError(t, err) {
-		return
-	}
-	assert.Equal(t, []analytics.Opt{analytics.OptOut, analytics.OptIn}, f.opter.Calls())
-}
-
 func TestFeatureFlagsStoredOnState(t *testing.T) {
-	t.Parallel()
 	f := newTestFixture(t)
 
 	f.Start([]model.Manifest{})
@@ -2376,7 +2291,6 @@ func TestFeatureFlagsStoredOnState(t *testing.T) {
 }
 
 func TestTeamIDStoredOnState(t *testing.T) {
-	t.Parallel()
 	f := newTestFixture(t)
 
 	f.Start([]model.Manifest{})
@@ -2404,7 +2318,6 @@ func TestTeamIDStoredOnState(t *testing.T) {
 }
 
 func TestBuildLogAction(t *testing.T) {
-	t.Parallel()
 	f := newTestFixture(t)
 	f.bc.DisableForTesting()
 
@@ -2441,7 +2354,6 @@ alert-injest… │ ghij`)
 }
 
 func TestBuildErrorLoggedOnceByUpper(t *testing.T) {
-	t.Parallel()
 	f := newTestFixture(t)
 
 	manifest := f.newManifest("alert-injester")
@@ -2459,7 +2371,6 @@ func TestBuildErrorLoggedOnceByUpper(t *testing.T) {
 }
 
 func TestTiltfileChangedFilesOnlyLoggedAfterFirstBuild(t *testing.T) {
-	t.Parallel()
 	f := newTestFixture(t)
 	f.useRealTiltfileLoader()
 
@@ -2499,7 +2410,6 @@ k8s_yaml('snack.yaml')`)
 }
 
 func TestDeployUIDsInEngineState(t *testing.T) {
-	t.Parallel()
 	f := newTestFixture(t)
 
 	uid := types.UID("fake-uid")
@@ -2519,7 +2429,6 @@ func TestDeployUIDsInEngineState(t *testing.T) {
 }
 
 func TestEnableFeatureOnFail(t *testing.T) {
-	t.Parallel()
 	f := newTestFixture(t)
 	f.useRealTiltfileLoader()
 
@@ -2539,7 +2448,6 @@ fail('goodnight moon')
 }
 
 func TestSecretScrubbed(t *testing.T) {
-	t.Parallel()
 	f := newTestFixture(t)
 	f.useRealTiltfileLoader()
 
@@ -2570,7 +2478,6 @@ data:
 }
 
 func TestShortSecretNotScrubbed(t *testing.T) {
-	t.Parallel()
 	f := newTestFixture(t)
 	f.useRealTiltfileLoader()
 
@@ -2599,7 +2506,6 @@ stringData:
 }
 
 func TestDisableDockerPrune(t *testing.T) {
-	t.Parallel()
 	f := newTestFixture(t)
 	f.useRealTiltfileLoader()
 
@@ -2621,7 +2527,6 @@ docker_prune_settings(disable=True)
 }
 
 func TestDockerPruneEnabledByDefault(t *testing.T) {
-	t.Parallel()
 	f := newTestFixture(t)
 	f.useRealTiltfileLoader()
 
@@ -2642,7 +2547,6 @@ func TestDockerPruneEnabledByDefault(t *testing.T) {
 }
 
 func TestHasEverBeenReadyK8s(t *testing.T) {
-	t.Parallel()
 	f := newTestFixture(t)
 
 	m := f.newManifest("foobar")
@@ -2651,17 +2555,16 @@ func TestHasEverBeenReadyK8s(t *testing.T) {
 
 	f.waitForCompletedBuildCount(1)
 	f.withManifestState(m.Name, func(ms store.ManifestState) {
-		require.False(t, ms.RuntimeState.HasEverBeenReadyOrSucceeded())
+		require.False(t, ms.RuntimeState.HasEverBeenReadyOrSucceeded(m))
 	})
 
 	f.podEvent(pb.WithContainerReady(true).Build())
 	f.WaitUntilManifestState("flagged ready", m.Name, func(state store.ManifestState) bool {
-		return state.RuntimeState.HasEverBeenReadyOrSucceeded()
+		return state.RuntimeState.HasEverBeenReadyOrSucceeded(m)
 	})
 }
 
 func TestHasEverBeenCompleteK8s(t *testing.T) {
-	t.Parallel()
 	f := newTestFixture(t)
 
 	m := f.newManifest("foobar")
@@ -2670,17 +2573,16 @@ func TestHasEverBeenCompleteK8s(t *testing.T) {
 
 	f.waitForCompletedBuildCount(1)
 	f.withManifestState(m.Name, func(ms store.ManifestState) {
-		require.False(t, ms.RuntimeState.HasEverBeenReadyOrSucceeded())
+		require.False(t, ms.RuntimeState.HasEverBeenReadyOrSucceeded(m))
 	})
 
 	f.podEvent(pb.WithPhase(string(v1.PodSucceeded)).Build())
 	f.WaitUntilManifestState("flagged ready", m.Name, func(state store.ManifestState) bool {
-		return state.RuntimeState.HasEverBeenReadyOrSucceeded()
+		return state.RuntimeState.HasEverBeenReadyOrSucceeded(m)
 	})
 }
 
 func TestHasEverBeenReadyLocal(t *testing.T) {
-	t.Parallel()
 	if runtime.GOOS == "windows" {
 		t.Skip("flaky on windows")
 	}
@@ -2694,18 +2596,17 @@ func TestHasEverBeenReadyLocal(t *testing.T) {
 	// first build will fail, HasEverBeenReadyOrSucceeded should be false
 	f.waitForCompletedBuildCount(1)
 	f.withManifestState(m.Name, func(ms store.ManifestState) {
-		require.False(t, ms.RuntimeState.HasEverBeenReadyOrSucceeded())
+		require.False(t, ms.RuntimeState.HasEverBeenReadyOrSucceeded(m))
 	})
 
 	// second build will succeed, HasEverBeenReadyOrSucceeded should be true
 	f.fsWatcher.Events <- watch.NewFileEvent(f.JoinPath("bar", "main.go"))
 	f.WaitUntilManifestState("flagged ready", m.Name, func(state store.ManifestState) bool {
-		return state.RuntimeState.HasEverBeenReadyOrSucceeded()
+		return state.RuntimeState.HasEverBeenReadyOrSucceeded(m)
 	})
 }
 
 func TestVersionSettingsStoredOnState(t *testing.T) {
-	t.Parallel()
 	f := newTestFixture(t)
 
 	f.Start([]model.Manifest{})
@@ -2731,7 +2632,6 @@ func TestVersionSettingsStoredOnState(t *testing.T) {
 }
 
 func TestAnalyticsTiltfileOpt(t *testing.T) {
-	t.Parallel()
 	f := newTestFixture(t)
 
 	f.Start([]model.Manifest{})
@@ -2757,7 +2657,6 @@ func TestAnalyticsTiltfileOpt(t *testing.T) {
 }
 
 func TestConfigArgsChangeCausesTiltfileRerun(t *testing.T) {
-	t.Parallel()
 	f := newTestFixture(t)
 	f.useRealTiltfileLoader()
 
@@ -2802,7 +2701,6 @@ print('foo=', cfg['foo'])`)
 }
 
 func TestTelemetryLogAction(t *testing.T) {
-	t.Parallel()
 	f := newTestFixture(t)
 
 	f.Start([]model.Manifest{})
@@ -2816,7 +2714,6 @@ func TestTelemetryLogAction(t *testing.T) {
 }
 
 func TestLocalResourceServeChangeCmd(t *testing.T) {
-	t.Parallel()
 	f := newTestFixture(t)
 	f.useRealTiltfileLoader()
 
@@ -2842,7 +2739,6 @@ func TestLocalResourceServeChangeCmd(t *testing.T) {
 }
 
 func TestDefaultUpdateSettings(t *testing.T) {
-	t.Parallel()
 	f := newTestFixture(t)
 	f.useRealTiltfileLoader()
 
@@ -2862,7 +2758,6 @@ func TestDefaultUpdateSettings(t *testing.T) {
 }
 
 func TestSetK8sUpsertTimeout(t *testing.T) {
-	t.Parallel()
 	f := newTestFixture(t)
 	f.useRealTiltfileLoader()
 
@@ -2883,7 +2778,6 @@ update_settings(k8s_upsert_timeout_secs=123)
 }
 
 func TestSetMaxBuildSlots(t *testing.T) {
-	t.Parallel()
 	f := newTestFixture(t)
 	f.useRealTiltfileLoader()
 
@@ -2905,7 +2799,6 @@ update_settings(max_parallel_updates=123)
 
 // https://github.com/tilt-dev/tilt/issues/3514
 func TestTiltignoreRespectedOnError(t *testing.T) {
-	t.Parallel()
 	f := newTestFixture(t)
 	f.useRealTiltfileLoader()
 
@@ -2946,7 +2839,6 @@ fail('x')`)
 }
 
 func TestHandleTiltfileTriggerQueue(t *testing.T) {
-	t.Parallel()
 	f := newTestFixture(t)
 	f.useRealTiltfileLoader()
 
@@ -2989,7 +2881,6 @@ func TestHandleTiltfileTriggerQueue(t *testing.T) {
 }
 
 func TestOverrideTriggerModeEvent(t *testing.T) {
-	t.Parallel()
 	f := newTestFixture(t)
 
 	manifest := f.newManifest("foo")
@@ -3015,7 +2906,6 @@ func TestOverrideTriggerModeEvent(t *testing.T) {
 }
 
 func TestOverrideTriggerModeBadManifestLogsError(t *testing.T) {
-	t.Parallel()
 	f := newTestFixture(t)
 
 	manifest := f.newManifest("foo")
@@ -3039,7 +2929,6 @@ func TestOverrideTriggerModeBadManifestLogsError(t *testing.T) {
 }
 
 func TestOverrideTriggerModeBadTriggerModeLogsError(t *testing.T) {
-	t.Parallel()
 	f := newTestFixture(t)
 
 	manifest := f.newManifest("foo")
@@ -3063,7 +2952,6 @@ func TestOverrideTriggerModeBadTriggerModeLogsError(t *testing.T) {
 }
 
 func TestDisableButtonIsCreated(t *testing.T) {
-	t.Parallel()
 	f := newTestFixture(t)
 	f.useRealTiltfileLoader()
 
@@ -3092,7 +2980,6 @@ local_resource('foo', 'echo hi')
 }
 
 func TestCmdServerDoesntStartWhenDisabled(t *testing.T) {
-	t.Parallel()
 	f := newTestFixture(t)
 	f.useRealTiltfileLoader()
 
@@ -3118,7 +3005,6 @@ config.set_enabled_resources(['bar'])
 }
 
 func TestDisabledResourceRemovedFromTriggerQueue(t *testing.T) {
-	t.Parallel()
 	f := newTestFixture(t)
 
 	m := manifestbuilder.New(f, "foo").WithLocalResource("foo", []string{f.Path()}).Build()
@@ -3143,7 +3029,6 @@ func TestDisabledResourceRemovedFromTriggerQueue(t *testing.T) {
 }
 
 func TestLocalResourceNoServeCmdDeps(t *testing.T) {
-	t.Parallel()
 	if runtime.GOOS == "windows" {
 		t.Skip("TODO(nick): fix this")
 	}
@@ -3169,13 +3054,14 @@ local_resource('bar', serve_cmd='while true; do echo hi; sleep 30; done', resour
 	})
 
 	// foo should indicate that it has succeeded since there is no serve_cmd and thus no runtime status
-	f.withManifestState("foo", func(ms store.ManifestState) {
-		require.True(t, ms.RuntimeState.HasEverBeenReadyOrSucceeded())
-		require.Equal(t, v1alpha1.RuntimeStatusNotApplicable, ms.RuntimeState.RuntimeStatus())
+	f.withManifestTarget("foo", func(mt store.ManifestTarget) {
+		require.True(t, mt.State.RuntimeState.HasEverBeenReadyOrSucceeded(mt.Manifest))
+		require.Equal(t, v1alpha1.RuntimeStatusNotApplicable, mt.State.RuntimeState.RuntimeStatus(mt.Manifest))
 	})
 
-	f.WaitUntilManifestState("bar ready", "bar", func(ms store.ManifestState) bool {
-		return ms.RuntimeState.HasEverBeenReadyOrSucceeded() && ms.RuntimeState.RuntimeStatus() == v1alpha1.RuntimeStatusOK
+	f.WaitUntilManifest("bar ready", "bar", func(mt store.ManifestTarget) bool {
+		return mt.State.RuntimeState.HasEverBeenReadyOrSucceeded(mt.Manifest) &&
+			mt.State.RuntimeState.RuntimeStatus(mt.Manifest) == v1alpha1.RuntimeStatusOK
 	})
 }
 
@@ -3200,7 +3086,6 @@ type testFixture struct {
 	dcc                        *dockercompose.FakeDCClient
 	tfl                        *tiltfile.FakeTiltfileLoader
 	realTFL                    tiltfile.TiltfileLoader
-	opter                      *tiltanalytics.FakeOpter
 	dp                         *dockerprune.DockerPruner
 	fe                         *cmd.FakeExecer
 	fpm                        *cmd.FakeProberManager
@@ -3273,7 +3158,7 @@ func newTestFixture(t *testing.T, options ...fixtureOptions) *testFixture {
 	ciSettingsPlugin := cisettings.NewPlugin(0)
 	realTFL := tiltfile.ProvideTiltfileLoader(ta,
 		k8sContextPlugin, versionPlugin, configPlugin, extPlugin, ciSettingsPlugin,
-		fakeDcc, "localhost", execer, feature.MainDefaults, env)
+		fakeDcc, "localhost", execer, feature.MainDefaults, env, k8s.PortForwardsFlag(true), model.ProvideStartTime())
 	tfl := tiltfile.NewFakeTiltfileLoader()
 	cc := configs.NewConfigsController(cdc)
 	tqs := configs.NewTriggerQueueSubscriber(cdc)
@@ -3314,13 +3199,13 @@ func newTestFixture(t *testing.T, options ...fixtureOptions) *testFixture {
 		cdc,
 		uncached)
 	require.NoError(t, err, "Failed to create Tilt API server controller manager")
-	pfr := apiportforward.NewReconciler(cdc, sch, st, clusterClients)
+	pfr := apiportforward.NewReconciler(cdc, sch, st, clusterClients, k8s.PortForwardsFlag(true))
 
 	wsl := server.NewWebsocketList()
 
 	kar := kubernetesapply.NewReconciler(cdc, kClient, sch, st, execer)
 	dcds := dockercomposeservice.NewDisableSubscriber(ctx, fakeDcc, clock)
-	dcr := dockercomposeservice.NewReconciler(cdc, fakeDcc, dockerClient, st, sch, dcds)
+	dcr := dockercomposeservice.NewReconciler(cdc, fakeDcc, dockerClient, st, sch, dcds, model.ProvideStartTime())
 
 	tfr := ctrltiltfile.NewReconciler(st, tfl, dockerClient, cdc, sch, engineMode, "", "", 0)
 	tbr := togglebutton.NewReconciler(cdc, sch)
@@ -3337,7 +3222,7 @@ func newTestFixture(t *testing.T, options ...fixtureOptions) *testFixture {
 	ib := build.NewImageBuilder(dockerBuilder, customBuilder, kp)
 	dir := dockerimage.NewReconciler(cdc, st, sch, dockerClient, ib)
 	cir := cmdimage.NewReconciler(cdc, st, sch, dockerClient, ib)
-	kubeconfigWriter := kubeconfig.NewWriter(base, fs, "tilt-default")
+	kubeconfigWriter := kubeconfig.NewWriter(xdg.NewCLIWorkspace(base, fs, "tilt-default"))
 	localKubeconfigPathOnce := localexec.KubeconfigPathOnce(func() string {
 		return "/path/to/kubeconfig-default.yaml"
 	})
@@ -3400,7 +3285,6 @@ func newTestFixture(t *testing.T, options ...fixtureOptions) *testFixture {
 		dcc:                   fakeDcc,
 		tfl:                   tfl,
 		realTFL:               realTFL,
-		opter:                 to,
 		dp:                    dp,
 		fe:                    fe,
 		fpm:                   fpm,
@@ -3413,7 +3297,7 @@ func newTestFixture(t *testing.T, options ...fixtureOptions) *testFixture {
 
 	ret.disableEnvAnalyticsOpt()
 
-	tc := telemetry.NewController(clock, tracer.NewSpanCollector(ctx))
+	tc := telemetry.NewController(clock, tracer.NewSpanCollector())
 	podm := k8srollout.NewPodMonitor(clock)
 
 	uss := uisession.NewSubscriber(cdc)
@@ -3983,7 +3867,7 @@ func (f *testFixture) setBuildLogOutput(id model.TargetID, output string) {
 }
 
 func (f *testFixture) hudResource(name model.ManifestName) view.Resource {
-	res, ok := f.fakeHud().LastView.Resource(name)
+	res, ok := f.fakeHud().LastView().Resource(name)
 	if !ok {
 		f.T().Fatalf("Resource not found: %s", name)
 	}

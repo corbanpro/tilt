@@ -12,6 +12,7 @@ import React, {
   useState,
 } from "react"
 import {
+  Column,
   HeaderGroup,
   Row,
   SortingRule,
@@ -37,10 +38,12 @@ import {
 import { LogAlertIndex, useLogAlertIndex } from "./LogStore"
 import {
   COLUMNS,
+  condensedColumnsForWidth,
   ResourceTableHeaderTip,
   rowIsDisabled,
   RowValues,
 } from "./OverviewTableColumns"
+import { useLastOpenedResource } from "./LastOpenedResource"
 import { OverviewTableKeyboardShortcuts } from "./OverviewTableKeyboardShortcuts"
 import {
   AccordionDetailsStyleResetMixin,
@@ -51,6 +54,7 @@ import {
   ResourceGroupSummaryMixin,
 } from "./ResourceGroups"
 import { useResourceGroups } from "./ResourceGroupsContext"
+import { useResourceNav } from "./ResourceNav"
 import {
   ResourceListOptions,
   resourceListFilterApplied,
@@ -64,7 +68,15 @@ import {
   TableGroupStatusSummary,
 } from "./ResourceStatusSummary"
 import { buildStatus, combinedStatus, runtimeStatus } from "./status"
-import { Color, Font, FontSize, SizeUnit } from "./style-helpers"
+import {
+  Color,
+  ColorAlpha,
+  ColorRGBA,
+  Font,
+  FontSize,
+  SizeUnit,
+  ColorRGB,
+} from "./style-helpers"
 import { isZeroTime, timeDiff } from "./time"
 import {
   ResourceName,
@@ -75,15 +87,25 @@ import {
   UIResource,
   UIResourceStatus,
 } from "./types"
+import { transitionProps } from "./viewTransition"
 import type { View } from "./webview"
 
 export type OverviewTableProps = {
   view: View
+  // When true, the details panel is open beside the table,
+  // so only the essential columns are shown.
+  condensed?: boolean
+  // Shown above the tables, aligned with them.
+  beforeTables?: React.ReactNode
+  // The width the condensed table has to fit in. Columns drop out when
+  // there isn't room for them.
+  availableWidth?: number
 }
 
 type TableWrapperProps = {
   resources?: UIResource[]
   buttons?: UIButton[]
+  columns?: Column<RowValues>[]
 }
 
 type TableGroupProps = {
@@ -95,11 +117,15 @@ type TableGroupProps = {
 type TableProps = {
   setGlobalSortBy?: (id: string) => void
   focused: string
+  // Identifies this table's rows and cells for the open/close animation.
+  // A resource can be in several groups, so this includes the group.
+  transitionKey?: string
 } & TableOptions<RowValues>
 
 type ResourceTableHeadRowProps = {
   headerGroup: HeaderGroup<RowValues>
   setGlobalSortBy?: (id: string) => void
+  transitionKey?: string
 } & TableHeaderProps
 
 // Resource name filter styles
@@ -129,6 +155,33 @@ const OverviewTableRoot = styled.section`
   @media screen and (max-width: 2200px) {
     margin-left: ${SizeUnit(1 / 2)};
     margin-right: ${SizeUnit(1 / 2)};
+  }
+
+  &.isCondensed {
+    min-width: 0;
+    margin-left: ${SizeUnit(1 / 2)};
+    margin-right: 0;
+
+    /* Narrow list: tight padding everywhere */
+    td {
+      padding-left: 6px;
+      padding-right: 6px;
+    }
+
+    td:last-child {
+      padding-right: 12px;
+    }
+
+    /* No selection column here, so the first cell needs no extra indent */
+    td:first-child {
+      padding-left: 10px;
+    }
+    tr.isFocused td:first-child,
+    tr:focus td:first-child,
+    tr.isOpen td:first-child,
+    tr.wasOpen td:first-child {
+      padding-left: 8px;
+    }
   }
 `
 
@@ -188,6 +241,34 @@ export const ResourceTableRow = styled.tr`
     background-color: ${Color.gray30};
   }
 
+  /* Rows open their details when clicked */
+  tbody > &:not(.isFixedHeight) {
+    cursor: pointer;
+  }
+
+  tbody > &:not(.isFixedHeight):not(.isOpen):hover {
+    background-color: ${ColorRGBA(ColorRGB.gray30, ColorAlpha.almostOpaque)};
+  }
+
+  /* The resource whose details are open in the panel */
+  &.isOpen {
+    background-color: ${ColorRGBA(ColorRGB.blue, ColorAlpha.almostTransparent)};
+    border-left: 4px solid ${Color.blue};
+
+    td:first-child {
+      padding-left: 22px;
+    }
+  }
+
+  /* The resource whose details were open last; the Detail view reopens it */
+  &.wasOpen {
+    border-left: 4px solid ${ColorRGBA(ColorRGB.blue, ColorAlpha.translucent)};
+
+    td:first-child {
+      padding-left: 22px;
+    }
+  }
+
   /* For visual consistency on rows */
   &.isFixedHeight {
     height: ${SizeUnit(1.4)};
@@ -206,6 +287,7 @@ export const ResourceTableData = styled.td`
 `
 
 export const ResourceTableHeader = styled(ResourceTableData)`
+  position: relative;
   color: ${Color.gray70};
   font-size: ${FontSize.small};
   box-sizing: border-box;
@@ -220,6 +302,7 @@ const ResourceTableHeaderLabel = styled.div`
   display: flex;
   align-items: center;
   user-select: none;
+  overflow: hidden;
 `
 
 export const ResourceTableHeaderSortTriangle = styled.div`
@@ -393,7 +476,7 @@ function applyOptionsToResources(
   return sortByDisableStatus(filteredResources)
 }
 
-function uiResourceToCell(
+export function uiResourceToCell(
   r: UIResource,
   allButtons: UIButton[] | undefined,
   alertIndex: LogAlertIndex
@@ -492,6 +575,24 @@ function enabledRowsFirst(rows: RowValues[]): RowValues[] {
   return result
 }
 
+function rowHasAlerts(row: RowValues): boolean {
+  return (
+    row.statusLine.buildAlertCount > 0 || row.statusLine.runtimeAlertCount > 0
+  )
+}
+
+// With "Alerts on top", resources with errors or warnings come first.
+// Disabled resources still go last.
+function alertsFirst(rows: RowValues[]): RowValues[] {
+  const isDisabled = (row: RowValues) =>
+    row.statusLine.runtimeStatus === ResourceStatus.Disabled
+  return [...rows].sort(
+    (a, b) =>
+      Number(isDisabled(a)) - Number(isDisabled(b)) ||
+      Number(rowHasAlerts(b)) - Number(rowHasAlerts(a))
+  )
+}
+
 export function labeledResourcesToTableCells(
   resources: UIResource[] | undefined,
   buttons: UIButton[] | undefined,
@@ -533,6 +634,7 @@ export function labeledResourcesToTableCells(
 export function ResourceTableHeadRow({
   headerGroup,
   setGlobalSortBy,
+  transitionKey = "",
 }: ResourceTableHeadRowProps) {
   const calculateToggleProps = (column: HeaderGroup<RowValues>) => {
     // If a column header is JSX, fall back on using its id as a descriptive title
@@ -571,43 +673,69 @@ export function ResourceTableHeadRow({
   }
 
   return (
-    <ResourceTableRow>
-      {headerGroup.headers.map((column) => (
-        <ResourceTableHeader
-          {...column.getHeaderProps([
-            calculateHeaderProps(column),
-            column.getSortByToggleProps(calculateToggleProps(column)),
-          ])}
-        >
-          <ResourceTableHeaderLabel>
-            {column.render("Header")}
-            <ResourceTableHeaderTip id={String(column.id)} />
-            {column.canSort && (
-              <ResourceTableHeaderSortTriangle
-                className={
-                  column.isSorted
-                    ? column.isSortedDesc
-                      ? "is-sorted-desc"
-                      : "is-sorted-asc"
-                    : ""
-                }
-              />
-            )}
-          </ResourceTableHeaderLabel>
-        </ResourceTableHeader>
-      ))}
+    <ResourceTableRow {...transitionProps(`head/${transitionKey}`)}>
+      {headerGroup.headers.map((column) => {
+        const { key, ...headerProps } = column.getHeaderProps([
+          calculateHeaderProps(column),
+          column.getSortByToggleProps(calculateToggleProps(column)),
+        ])
+        return (
+          <ResourceTableHeader
+            key={key}
+            {...headerProps}
+            {...(MOVING_HEADERS.includes(column.id)
+              ? transitionProps(`head/${transitionKey}/${column.id}`)
+              : {})}
+          >
+            <ResourceTableHeaderLabel>
+              {column.render("Header")}
+              <ResourceTableHeaderTip id={String(column.id)} />
+              {column.canSort && (
+                <ResourceTableHeaderSortTriangle
+                  className={
+                    column.isSorted
+                      ? column.isSortedDesc
+                        ? "is-sorted-desc"
+                        : "is-sorted-asc"
+                      : ""
+                  }
+                />
+              )}
+            </ResourceTableHeaderLabel>
+          </ResourceTableHeader>
+        )
+      })}
     </ResourceTableRow>
   )
 }
 
-function TableRow(props: { row: Row<RowValues>; focused: string }) {
-  let { row, focused } = props
+// When the details panel opens or closes, these columns move to their new
+// place. The others fade out or in where they are; Status changes places
+// too much to move smoothly, so it fades.
+const MOVING_COLUMNS = ["starred", "lastDeployTime", "trigger", "name"]
+// The name's heading changes ("Resource Name" to "Name"), so it fades too.
+const MOVING_HEADERS = ["starred", "lastDeployTime", "trigger"]
+
+function TableRow(props: {
+  row: Row<RowValues>
+  focused: string
+  transitionKey?: string
+}) {
+  let { row, focused, transitionKey = "" } = props
+  let rowTransitionKey = `row/${transitionKey}/${row.original.name}`
   const { isSelected } = useResourceSelection()
+  const nav = useResourceNav()
   let isFocused = row.original.name == focused
+  let isOpen = row.original.name === nav.selectedResource
+  // With the details closed, mark the row the Detail view button reopens.
+  const lastOpened = useLastOpenedResource()
+  let wasOpen = !nav.selectedResource && row.original.name === lastOpened
   let rowClasses =
     (rowIsDisabled(row) ? "isDisabled " : "") +
     (isSelected(row.original.name) ? "isSelected " : "") +
-    (isFocused ? "isFocused " : "")
+    (isFocused ? "isFocused " : "") +
+    (isOpen ? "isOpen " : "") +
+    (wasOpen ? "wasOpen " : "")
   let ref: MutableRefObject<HTMLTableRowElement | null> = useRef(null)
 
   useEffect(() => {
@@ -616,22 +744,41 @@ function TableRow(props: { row: Row<RowValues>; focused: string }) {
     }
   }, [isFocused, ref])
 
+  const { key: rowKey, ...rowProps } = row.getRowProps({
+    className: rowClasses,
+  })
   return (
     <ResourceTableRow
       tabIndex={-1}
       ref={ref}
-      {...row.getRowProps({
-        className: rowClasses,
-      })}
+      key={rowKey}
+      {...rowProps}
+      {...transitionProps(rowTransitionKey)}
+      onClick={(e) => {
+        // Clicking anywhere on the row opens its details,
+        // unless the click was on a control inside the row.
+        let target = e.target as Element
+        if (target.closest("button, a, input, label, [role=button]")) {
+          return
+        }
+        nav.openResource(row.original.name)
+      }}
     >
-      {row.cells.map((cell) => (
-        <ResourceTableData
-          {...cell.getCellProps()}
-          className={cell.column.isSorted ? "isSorted" : ""}
-        >
-          {cell.render("Cell")}
-        </ResourceTableData>
-      ))}
+      {row.cells.map((cell) => {
+        const { key: cellKey, ...cellProps } = cell.getCellProps()
+        return (
+          <ResourceTableData
+            key={cellKey}
+            {...cellProps}
+            {...(MOVING_COLUMNS.includes(cell.column.id)
+              ? transitionProps(`${rowTransitionKey}/${cell.column.id}`)
+              : {})}
+            className={cell.column.isSorted ? "isSorted" : ""}
+          >
+            {cell.render("Cell")}
+          </ResourceTableData>
+        )
+      })}
     </ResourceTableRow>
   )
 }
@@ -656,13 +803,18 @@ export function Table(props: TableProps) {
   return (
     <ResourceTable {...getTableProps()}>
       <ResourceTableHead>
-        {headerGroups.map((headerGroup: HeaderGroup<RowValues>) => (
-          <ResourceTableHeadRow
-            {...headerGroup.getHeaderGroupProps()}
-            headerGroup={headerGroup}
-            setGlobalSortBy={props.setGlobalSortBy}
-          />
-        ))}
+        {headerGroups.map((headerGroup: HeaderGroup<RowValues>) => {
+          const { key, ...headerGroupProps } = headerGroup.getHeaderGroupProps()
+          return (
+            <ResourceTableHeadRow
+              key={key}
+              {...headerGroupProps}
+              headerGroup={headerGroup}
+              setGlobalSortBy={props.setGlobalSortBy}
+              transitionKey={props.transitionKey}
+            />
+          )
+        })}
       </ResourceTableHead>
       <tbody {...getTableBodyProps()}>
         {rows.map((row: Row<RowValues>) => {
@@ -672,6 +824,7 @@ export function Table(props: TableProps) {
               key={row.original.name}
               row={row}
               focused={props.focused}
+              transitionKey={props.transitionKey}
             />
           )
         })}
@@ -695,8 +848,15 @@ function TableGroup(props: TableGroupProps) {
   const handleChange = (_e: ChangeEvent<{}>) => toggleGroupExpanded(label)
 
   return (
-    <OverviewGroup expanded={expanded} onChange={handleChange}>
-      <OverviewGroupSummary id={labelNameId}>
+    <OverviewGroup
+      expanded={expanded}
+      onChange={handleChange}
+      {...transitionProps(`groupbox/${label}`)}
+    >
+      <OverviewGroupSummary
+        id={labelNameId}
+        {...transitionProps(`group/${label}`)}
+      >
         <ResourceGroupSummaryIcon role="presentation" />
         <OverviewGroupName>{formattedLabel}</OverviewGroupName>
         <TableGroupStatusSummary
@@ -705,7 +865,7 @@ function TableGroup(props: TableGroupProps) {
         />
       </OverviewGroupSummary>
       <OverviewGroupDetails>
-        <Table {...tableProps} />
+        <Table {...tableProps} transitionKey={label} />
       </OverviewGroupDetails>
     </OverviewGroup>
   )
@@ -714,13 +874,24 @@ function TableGroup(props: TableGroupProps) {
 export function TableGroupedByLabels({
   resources,
   buttons,
+  columns = COLUMNS,
 }: TableWrapperProps) {
   const features = useFeatures()
   const logAlertIndex = useLogAlertIndex()
-  const data = useMemo(
-    () => labeledResourcesToTableCells(resources, buttons, logAlertIndex),
-    [resources, buttons]
-  )
+  const { options } = useResourceListOptions()
+  const data = useMemo(() => {
+    const data = labeledResourcesToTableCells(resources, buttons, logAlertIndex)
+    if (options.alertsOnTop) {
+      data.labels.forEach((label) => {
+        data.labelsToResources[label] = alertsFirst(
+          data.labelsToResources[label]
+        )
+      })
+      data.unlabeled = alertsFirst(data.unlabeled)
+      data.tiltfile = alertsFirst(data.tiltfile)
+    }
+    return data
+  }, [resources, buttons, options.alertsOnTop])
 
   const totalOrder = useMemo(() => {
     let totalOrder = []
@@ -756,7 +927,7 @@ export function TableGroupedByLabels({
           key={label}
           label={label}
           data={data.labelsToResources[label]}
-          columns={COLUMNS}
+          columns={columns}
           useControlledState={useControlledState}
           setGlobalSortBy={setGlobalSortBy}
           focused={focused}
@@ -765,7 +936,7 @@ export function TableGroupedByLabels({
       <TableGroup
         label={UNLABELED_LABEL}
         data={data.unlabeled}
-        columns={COLUMNS}
+        columns={columns}
         useControlledState={useControlledState}
         setGlobalSortBy={setGlobalSortBy}
         focused={focused}
@@ -773,7 +944,7 @@ export function TableGroupedByLabels({
       <TableGroup
         label={TILTFILE_LABEL}
         data={data.tiltfile}
-        columns={COLUMNS}
+        columns={columns}
         useControlledState={useControlledState}
         setGlobalSortBy={setGlobalSortBy}
         focused={focused}
@@ -787,14 +958,19 @@ export function TableGroupedByLabels({
   )
 }
 
-export function TableWithoutGroups({ resources, buttons }: TableWrapperProps) {
+export function TableWithoutGroups({
+  resources,
+  buttons,
+  columns = COLUMNS,
+}: TableWrapperProps) {
   const features = useFeatures()
   const logAlertIndex = useLogAlertIndex()
+  const { options } = useResourceListOptions()
   const data = useMemo(() => {
-    return (
+    const data =
       resources?.map((r) => uiResourceToCell(r, buttons, logAlertIndex)) || []
-    )
-  }, [resources, buttons])
+    return options.alertsOnTop ? alertsFirst(data) : data
+  }, [resources, buttons, options.alertsOnTop])
 
   let totalOrder = useMemo(() => enabledRowsFirst(data), [data])
   let [focused, setFocused] = useState("")
@@ -804,8 +980,8 @@ export function TableWithoutGroups({ resources, buttons }: TableWrapperProps) {
   }
 
   return (
-    <TableWithoutGroupsRoot>
-      <Table columns={COLUMNS} data={data} focused={focused} />
+    <TableWithoutGroupsRoot {...transitionProps("groupbox")}>
+      <Table columns={columns} data={data} focused={focused} />
       <OverviewTableKeyboardShortcuts
         focused={focused}
         setFocused={setFocused}
@@ -839,11 +1015,16 @@ function OverviewTableContent(props: OverviewTableProps) {
   const displayResourceGroups =
     labelsEnabled && resourcesHaveLabels && !resourceFilterApplied
 
+  const columns = props.condensed
+    ? condensedColumnsForWidth(props.availableWidth)
+    : COLUMNS
+
   if (displayResourceGroups) {
     return (
       <TableGroupedByLabels
         resources={resourcesToDisplay}
         buttons={props.view.uiButtons}
+        columns={columns}
       />
     )
   } else {
@@ -863,6 +1044,7 @@ function OverviewTableContent(props: OverviewTableProps) {
           }
           resources={resourcesToDisplay}
           buttons={props.view.uiButtons}
+          columns={columns}
         />
       </>
     )
@@ -871,7 +1053,11 @@ function OverviewTableContent(props: OverviewTableProps) {
 
 export default function OverviewTable(props: OverviewTableProps) {
   return (
-    <OverviewTableRoot aria-label="Resources overview">
+    <OverviewTableRoot
+      aria-label="Resources overview"
+      className={props.condensed ? "isCondensed" : ""}
+    >
+      {props.beforeTables}
       <OverviewTableContent {...props} />
     </OverviewTableRoot>
   )

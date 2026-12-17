@@ -656,6 +656,13 @@ export interface DockerComposeLogStreamSpec {
    * Each service spec keeps its own copy of the project spec.
    */
   project: DockerComposeProject
+  /**
+   * An RFC3339 timestamp from which to show logs. If this value
+   * precedes the time a container was started, only logs since the container start will be returned.
+   * If this value is in the future, no logs will be returned.
+   * +optional
+   */
+  sinceTime?: string
 }
 /**
  * DockerComposeLogStreamStatus defines the observed state of DockerComposeLogStream
@@ -4217,6 +4224,7 @@ export interface UISessionStatus {
   /**
    * NeedsAnalyticsNudge reports whether the UI hasn't opted in or out
    * of analytics, and the UI should nudge them to do so.
+   * deprecated: no longer populated
    * +optional
    */
   needsAnalyticsNudge?: boolean

@@ -1,9 +1,7 @@
 import { StylesProvider } from "@material-ui/core/styles"
 import React, { Component } from "react"
 import ReactOutlineManager from "react-outline-manager"
-import { useLocation, useNavigate, Location } from "react-router-dom"
-import { Route, Routes } from "react-router-dom"
-import AnalyticsNudge from "./AnalyticsNudge"
+import { Location, Route, Routes, useLocation, useNavigate } from "react-router"
 import AppController from "./AppController"
 import { tiltfileKeyContext } from "./BrowserStorage"
 import ErrorModal from "./ErrorModal"
@@ -15,7 +13,6 @@ import { HudErrorContextProvider } from "./HudErrorContext"
 import HudState from "./HudState"
 import { InterfaceVersion, useInterfaceVersion } from "./InterfaceVersion"
 import LogStore, { LogStoreProvider } from "./LogStore"
-import OverviewResourcePane from "./OverviewResourcePane"
 import OverviewTablePane from "./OverviewTablePane"
 import PathBuilder, { PathBuilderProvider } from "./PathBuilder"
 import { ResourceGroupsContextProvider } from "./ResourceGroupsContext"
@@ -23,7 +20,6 @@ import { ResourceListOptionsProvider } from "./ResourceListOptionsContext"
 import { ResourceNavProvider } from "./ResourceNav"
 import { ResourceSelectionProvider } from "./ResourceSelectionContext"
 import ShareSnapshotModal from "./ShareSnapshotModal"
-import { SidebarContextProvider } from "./SidebarContext"
 import { TiltSnackbarProvider } from "./Snackbar"
 import { SnapshotActionProvider, SnapshotProviderProps } from "./snapshot"
 import SocketBar, { isTiltSocketConnected } from "./SocketBar"
@@ -170,7 +166,6 @@ export default class HUD extends Component<HudProps, HudState> {
     let view = this.state.view
     let session = this.state.view.uiSession?.status
 
-    let needsNudge = session?.needsAnalyticsNudge ?? false
     let resources = view?.uiResources ?? []
     if (!resources?.length || !session?.tiltfileKey) {
       return (
@@ -202,7 +197,6 @@ export default class HUD extends Component<HudProps, HudState> {
               <TiltSnackbarProvider>
                 <ResourceNavProvider validateResource={validateResource}>
                   <div className={hudClasses.join(" ")}>
-                    <AnalyticsNudge needsNudge={needsNudge} />
                     <SocketBar state={this.state.socketState} />
                     {fatalErrorModal}
                     {errorModal}
@@ -231,17 +225,8 @@ export default class HUD extends Component<HudProps, HudState> {
                 <ResourceListOptionsProvider>
                   <ResourceSelectionProvider>
                     <Routes>
-                      <Route
-                        path={this.path("/r/:name/overview")}
-                        element={
-                          <SidebarContextProvider>
-                            <OverviewResourcePane
-                              view={this.state.view}
-                              isSocketConnected={isSocketConnected}
-                            />
-                          </SidebarContextProvider>
-                        }
-                      />
+                      {/* One page for everything: the resource table, with
+                          a resource's details sliding out beside it. */}
                       <Route
                         path="*"
                         element={

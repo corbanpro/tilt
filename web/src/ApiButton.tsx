@@ -27,7 +27,7 @@ import React, {
   useState,
 } from "react"
 import { convertFromNode, convertFromString } from "react-from-dom"
-import { Link } from "react-router-dom"
+import { Link } from "react-router"
 import styled from "styled-components"
 import { annotations } from "./annotations"
 import { ReactComponent as CloseSvg } from "./assets/svg/close.svg"
@@ -257,7 +257,7 @@ const StyledDialogCloseButton = styled(IconButton)`
 
 const StyledDialogContent = styled(DialogContent)`
   padding: 24px;
-  background-color: white;
+  background-color: ${Color.white};
 `
 
 const StyledDialogActions = styled(DialogActions)`
@@ -279,7 +279,7 @@ const CancelButton = styled(Button)`
 
 const ConfirmButton = styled(Button)`
   background-color: ${Color.green};
-  color: white;
+  color: ${Color.onAccent};
 
   &:hover {
     background-color: ${Color.greenLight};

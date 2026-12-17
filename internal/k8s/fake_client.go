@@ -100,6 +100,7 @@ type FakeK8sClient struct {
 	ExecErrors          []error
 	ClusterHealthStatus *ClusterHealth
 	ClusterHealthError  error
+	clusterHealthCalls  int
 	FakeAPIConfig       *api.Config
 }
 
@@ -284,7 +285,10 @@ func (c *FakeK8sClient) WatchMeta(ctx context.Context, gvk schema.GroupVersionKi
 		return nil, fmt.Errorf("missing namespace from watch request")
 	}
 
-	return make(chan metav1.Object), nil
+	// Like a real watch, close the channel when the context is canceled.
+	ch := make(chan metav1.Object)
+	context.AfterFunc(ctx, func() { close(ch) })
+	return ch, nil
 }
 
 func (c *FakeK8sClient) EmitPodDelete(p *v1.Pod) {
@@ -531,7 +535,12 @@ func (c *FakeK8sClient) ContainerLogs(ctx context.Context, pID PodID, cName cont
 	r, w := io.Pipe()
 	c.LastPodLogPipeWriter = w
 
-	return ReaderCloser{Reader: r}, nil
+	// Like a real log stream, end the stream when the context is canceled.
+	context.AfterFunc(ctx, func() {
+		_ = w.CloseWithError(ctx.Err())
+	})
+
+	return r, nil
 }
 
 func (c *FakeK8sClient) APIConfig() *api.Config {
@@ -541,6 +550,8 @@ func (c *FakeK8sClient) APIConfig() *api.Config {
 func (c *FakeK8sClient) ClusterHealth(_ context.Context, _ bool) (ClusterHealth, error) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
+
+	c.clusterHealthCalls++
 
 	if c.ClusterHealthStatus != nil {
 		return *c.ClusterHealthStatus, nil
@@ -559,6 +570,13 @@ func (c *FakeK8sClient) ClusterHealth(_ context.Context, _ bool) (ClusterHealth,
 		LiveOutput:  "[+]fake-tilt ok\nlivez check passed\n",
 		ReadyOutput: "[+]fake-tilt ok\nreadyz check passed\n",
 	}, nil
+}
+
+func (c *FakeK8sClient) ClusterHealthCallCount() int {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+
+	return c.clusterHealthCalls
 }
 
 func FakePodStatus(image reference.NamedTagged, phase string) v1.PodStatus {

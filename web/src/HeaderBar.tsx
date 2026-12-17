@@ -1,5 +1,5 @@
 import React from "react"
-import { Link } from "react-router-dom"
+import { Link } from "react-router"
 import styled from "styled-components"
 import { ReactComponent as DetailViewSvg } from "./assets/svg/detail-view-icon.svg"
 import { ReactComponent as LogoWordmarkSvg } from "./assets/svg/logo-wordmark.svg"
@@ -22,6 +22,10 @@ const HeaderBarRoot = styled.nav`
   align-items: center;
   padding-left: ${SizeUnit(1)};
   background-color: ${Color.gray10};
+
+  [data-theme="light"] & {
+    border-bottom: 1px solid ${Color.gray40};
+  }
 
   ${ResourceStatusSummaryRoot} {
     justify-self: center;
@@ -113,12 +117,15 @@ type HeaderBarProps = {
   view: View
   currentPage: HeaderBarPage
   isSocketConnected: boolean
+  // What the Detail view button opens (by default, all resources' logs).
+  detailResource?: string
 }
 
 export default function HeaderBar({
   view,
   currentPage,
   isSocketConnected,
+  detailResource = "(all)",
 }: HeaderBarProps) {
   let isSnapshot = usePathBuilder().isSnapshot()
   let snapshot = useSnapshotAction()
@@ -162,7 +169,7 @@ export default function HeaderBar({
           </ViewLink>
           <HeaderDivider role="presentation" />
           <ViewLink
-            to={pb.encpath`/r/(all)/overview`}
+            to={pb.encpath`/r/${detailResource}/overview`}
             aria-label="Detail view"
             aria-current={currentPage == HeaderBarPage.Detail}
           >

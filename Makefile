@@ -147,6 +147,7 @@ cli-docs:
 
 test_install_version_check: install
 	NO_INSTALL=1 PATH="~/go/bin:$$PATH" scripts/install.sh
+	./scripts/install_test.sh
 
 shellcheck:
 	find ./scripts -type f -name '*.sh' -exec docker run --rm -it -e SHELLCHECK_OPTS="-e SC2001" -v $$(pwd):/mnt nlknguyen/alpine-shellcheck {} \;
@@ -169,4 +170,4 @@ update-codegen-ts:
 	cd web && yarn prettier
 
 release-build:
-	toast -f build.toast.yml
+	./scripts/release-build-dry-run.sh

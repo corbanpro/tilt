@@ -194,26 +194,6 @@ func TestStateToViewTiltfileLog(t *testing.T) {
 	assert.Equal(t, "(Tiltfile)", v.LogList.Spans[string(spanID)].ManifestName)
 }
 
-func TestNeedsNudgeSet(t *testing.T) {
-	state := newState(nil)
-
-	m := fooManifest
-	targ := store.NewManifestTarget(m)
-	targ.State = &store.ManifestState{}
-	state.UpsertManifestTarget(targ)
-
-	v := completeProtoView(t, *state)
-
-	assert.False(t, v.UiSession.Status.NeedsAnalyticsNudge,
-		"LastSuccessfulDeployTime not set, so NeedsNudge should not be set")
-
-	targ.State = &store.ManifestState{LastSuccessfulDeployTime: time.Now()}
-	state.UpsertManifestTarget(targ)
-
-	v = completeProtoView(t, *state)
-	assert.True(t, v.UiSession.Status.NeedsAnalyticsNudge)
-}
-
 func TestTriggerMode(t *testing.T) {
 	state := newState(nil)
 	m := fooManifest
@@ -244,7 +224,7 @@ func TestReadinessCheckFailing(t *testing.T) {
 		Name: "foo",
 	}.WithDeployTarget(model.K8sTarget{})
 	state := newState([]model.Manifest{m})
-	state.ManifestTargets[m.Name].State.RuntimeState = store.NewK8sRuntimeStateWithPods(m, v1alpha1.Pod{
+	state.ManifestTargets[m.Name].State.RuntimeState = store.NewK8sRuntimeStateWithPods(v1alpha1.Pod{
 		Name:   "pod-id",
 		Status: "Running",
 		Phase:  "Running",
@@ -268,7 +248,7 @@ func TestRuntimeErrorAndDisabled(t *testing.T) {
 	}.WithDeployTarget(model.K8sTarget{})
 	state := newState([]model.Manifest{m})
 	mt := state.ManifestTargets[m.Name]
-	mt.State.RuntimeState = store.NewK8sRuntimeStateWithPods(m, v1alpha1.Pod{
+	mt.State.RuntimeState = store.NewK8sRuntimeStateWithPods(v1alpha1.Pod{
 		Name:   "pod-id",
 		Status: "Error",
 		Phase:  string(v1.PodFailed),

@@ -36,11 +36,12 @@ import (
 var clusterGVK = v1alpha1.SchemeGroupVersion.WithKind("Cluster")
 
 type Reconciler struct {
-	store      store.RStore
-	ctrlClient ctrlclient.Client
-	clients    *cluster.ClientManager
-	requeuer   *indexer.Requeuer
-	indexer    *indexer.Indexer
+	store        store.RStore
+	ctrlClient   ctrlclient.Client
+	clients      *cluster.ClientManager
+	requeuer     *indexer.Requeuer
+	indexer      *indexer.Indexer
+	portForwards k8s.PortForwardsFlag
 
 	// map of PortForward object name --> running forward(s)
 	activeForwards map[types.NamespacedName]*portForwardEntry
@@ -54,6 +55,7 @@ func NewReconciler(
 	scheme *runtime.Scheme,
 	store store.RStore,
 	clients cluster.ClientProvider,
+	portForwards k8s.PortForwardsFlag,
 ) *Reconciler {
 	return &Reconciler{
 		store:          store,
@@ -61,6 +63,7 @@ func NewReconciler(
 		clients:        cluster.NewClientManager(clients),
 		requeuer:       indexer.NewRequeuer(),
 		indexer:        indexer.NewIndexer(scheme, indexPortForward),
+		portForwards:   portForwards,
 		activeForwards: make(map[types.NamespacedName]*portForwardEntry),
 	}
 }
@@ -79,6 +82,10 @@ func (r *Reconciler) Reconcile(ctx context.Context, req ctrl.Request) (ctrl.Resu
 }
 
 func (r *Reconciler) reconcile(ctx context.Context, name types.NamespacedName) error {
+	if !r.portForwards {
+		return nil
+	}
+
 	pf := &PortForward{}
 	err := r.ctrlClient.Get(ctx, name, pf)
 	if err != nil && !apierrors.IsNotFound(err) {
