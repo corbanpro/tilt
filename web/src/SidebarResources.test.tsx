@@ -24,7 +24,7 @@ import SidebarItem from "./SidebarItem"
 import SidebarResources from "./SidebarResources"
 import { StarredResourcesContextProvider } from "./StarredResourcesContext"
 import { nResourceView, nResourceWithLabelsView, oneResource } from "./testdata"
-import { ResourceStatus, ResourceView } from "./types"
+import { ResourceName, ResourceStatus, ResourceView } from "./types"
 
 let pathBuilder = PathBuilder.forTesting("localhost", "/")
 
@@ -135,6 +135,30 @@ describe("SidebarResources", () => {
       await waitFor(() => {
         expect(starredItemsAccessor.get()).toEqual([items[0].name])
       })
+    })
+
+    it("shows only starred resources in the sidebar when starred logs are selected", () => {
+      const manyItems = createSidebarItems(4)
+      starredItemsAccessor.set([manyItems[1].name, manyItems[3].name])
+
+      customRender({
+        items: manyItems,
+        selected: ResourceName.starred,
+      })
+
+      expect(
+        screen.getByText(manyItems[1].name, { exact: true })
+      ).toBeInTheDocument()
+      expect(
+        screen.getByText(manyItems[3].name, { exact: true })
+      ).toBeInTheDocument()
+      expect(
+        screen.queryByText(manyItems[0].name, { exact: true })
+      ).toBeNull()
+      expect(
+        screen.queryByText(manyItems[2].name, { exact: true })
+      ).toBeNull()
+      expect(screen.getByText("2 results")).toBeInTheDocument()
     })
   })
 

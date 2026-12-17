@@ -6,7 +6,7 @@ import {
 import React, { ChangeEvent } from "react"
 import { Link } from "react-router-dom"
 import styled from "styled-components"
-import { FeaturesContext, Flag, useFeatures } from "./feature"
+import { Flag, useFeatures } from "./feature"
 import {
   GroupByLabelView,
   orderLabels,
@@ -459,100 +459,111 @@ function applyOptionsToItems(
   return itemsToDisplay
 }
 
-export class SidebarResources extends React.Component<SidebarProps> {
-  constructor(props: SidebarProps) {
-    super(props)
-    this.startBuildOnSelected = this.startBuildOnSelected.bind(this)
+// When the starred log view is selected, narrow the sidebar to those
+// resources so the list matches the log filter.
+function applyStarredSelection(
+  items: SidebarItem[],
+  selected: string,
+  starredResources: string[]
+): SidebarItem[] {
+  if (selected !== ResourceName.starred) {
+    return items
   }
+  const starred = new Set(starredResources)
+  return items.filter((item) => starred.has(item.name))
+}
 
-  static contextType = FeaturesContext
+export function SidebarResources(props: SidebarProps) {
+  const features = useFeatures()
+  const { starredResources } = useStarredResources()
 
-  startBuildOnSelected() {
-    if (this.props.selected) {
-      startBuild(this.props.selected)
+  function startBuildOnSelected() {
+    if (props.selected) {
+      startBuild(props.selected)
     }
   }
 
-  render() {
-    const filteredItems = applyOptionsToItems(
-      this.props.items,
-      this.props.resourceListOptions
-    )
+  const itemsForView = applyStarredSelection(
+    props.items,
+    props.selected,
+    starredResources
+  )
+  const filteredItems = applyOptionsToItems(
+    itemsForView,
+    props.resourceListOptions
+  )
 
-    // only say no matches if there were actually items that got filtered out
-    // otherwise, there might just be 0 resources because there are 0 resources
-    // (though technically there's probably always at least a Tiltfile resource)
-    const resourceFilterApplied = resourceListFilterApplied(
-      this.props.resourceListOptions
-    )
-    const sidebarName = resourceFilterApplied
-      ? `${filteredItems.length} result${filteredItems.length === 1 ? "" : "s"}`
-      : "resources"
+  // only say no matches if there were actually items that got filtered out
+  // otherwise, there might just be 0 resources because there are 0 resources
+  // (though technically there's probably always at least a Tiltfile resource)
+  const resourceFilterApplied =
+    resourceListFilterApplied(props.resourceListOptions) ||
+    props.selected === ResourceName.starred
+  const sidebarName = resourceFilterApplied
+    ? `${filteredItems.length} result${filteredItems.length === 1 ? "" : "s"}`
+    : "resources"
 
-    let isOverviewClass =
-      this.props.resourceView === ResourceView.OverviewDetail
-        ? "isOverview"
-        : ""
+  let isOverviewClass =
+    props.resourceView === ResourceView.OverviewDetail ? "isOverview" : ""
 
-    const labelsEnabled: boolean = this.context.isEnabled(Flag.Labels)
-    const resourcesHaveLabels = this.props.items.some(
-      (item) => item.labels.length > 0
-    )
+  const labelsEnabled: boolean = features.isEnabled(Flag.Labels)
+  const resourcesHaveLabels = itemsForView.some(
+    (item) => item.labels.length > 0
+  )
 
-    // The label group tip is only displayed if labels are enabled but not used
-    const displayLabelGroupsTip = labelsEnabled && !resourcesHaveLabels
-    // The label group view does not display if a resource name filter is applied
-    const displayLabelGroups =
-      !resourceFilterApplied && labelsEnabled && resourcesHaveLabels
+  // The label group tip is only displayed if labels are enabled but not used
+  const displayLabelGroupsTip = labelsEnabled && !resourcesHaveLabels
+  // The label group view does not display if a resource name filter is applied
+  const displayLabelGroups =
+    !resourceFilterApplied && labelsEnabled && resourcesHaveLabels
 
-    return (
-      <SidebarResourcesRoot
-        aria-label="Resource logs"
-        className={`Sidebar-resources ${isOverviewClass}`}
+  return (
+    <SidebarResourcesRoot
+      aria-label="Resource logs"
+      className={`Sidebar-resources ${isOverviewClass}`}
+    >
+      {displayLabelGroupsTip && (
+        <ResourceGroupsInfoTip idForIcon={GROUP_INFO_TOOLTIP_ID} />
+      )}
+      <SidebarResourcesContent
+        aria-describedby={
+          displayLabelGroupsTip ? GROUP_INFO_TOOLTIP_ID : undefined
+        }
       >
-        {displayLabelGroupsTip && (
-          <ResourceGroupsInfoTip idForIcon={GROUP_INFO_TOOLTIP_ID} />
-        )}
-        <SidebarResourcesContent
-          aria-describedby={
-            displayLabelGroupsTip ? GROUP_INFO_TOOLTIP_ID : undefined
-          }
-        >
-          <OverviewSidebarOptions items={filteredItems} />
-          <AllResourcesLink
-            pathBuilder={this.props.pathBuilder}
-            selected={this.props.selected}
+        <OverviewSidebarOptions items={filteredItems} />
+        <AllResourcesLink
+          pathBuilder={props.pathBuilder}
+          selected={props.selected}
+        />
+        <StarredResourcesLink
+          pathBuilder={props.pathBuilder}
+          selected={props.selected}
+        />
+        {displayLabelGroups ? (
+          <SidebarGroupedByLabels
+            {...props}
+            items={filteredItems}
+            onStartBuild={startBuildOnSelected}
           />
-          <StarredResourcesLink
-            pathBuilder={this.props.pathBuilder}
-            selected={this.props.selected}
-          />
-          {displayLabelGroups ? (
-            <SidebarGroupedByLabels
-              {...this.props}
-              items={filteredItems}
-              onStartBuild={this.startBuildOnSelected}
-            />
-          ) : (
-            <SidebarListSection
-              {...this.props}
-              sectionName={sidebarName}
-              items={filteredItems}
-            />
-          )}
-        </SidebarResourcesContent>
-        {/* The label groups display handles the keyboard shortcuts separately. */}
-        {displayLabelGroups ? null : (
-          <SidebarKeyboardShortcuts
-            selected={this.props.selected}
-            items={enabledItemsFirst(filteredItems)}
-            onStartBuild={this.startBuildOnSelected}
-            resourceView={this.props.resourceView}
+        ) : (
+          <SidebarListSection
+            {...props}
+            sectionName={sidebarName}
+            items={filteredItems}
           />
         )}
-      </SidebarResourcesRoot>
-    )
-  }
+      </SidebarResourcesContent>
+      {/* The label groups display handles the keyboard shortcuts separately. */}
+      {displayLabelGroups ? null : (
+        <SidebarKeyboardShortcuts
+          selected={props.selected}
+          items={enabledItemsFirst(filteredItems)}
+          onStartBuild={startBuildOnSelected}
+          resourceView={props.resourceView}
+        />
+      )}
+    </SidebarResourcesRoot>
+  )
 }
 
 export default SidebarResources
