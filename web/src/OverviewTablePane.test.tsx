@@ -149,7 +149,7 @@ describe("details panel", () => {
   it("only leaves a text field on the first Esc", () => {
     customRender({ view: nResourceView(3), path: "/r/_1/overview" })
 
-    const logFilter = screen.getByPlaceholderText("Filter by text or /regexp/")
+    const logFilter = screen.getByPlaceholderText("Filter by regexp")
     userEvent.click(logFilter)
     userEvent.keyboard("{Escape}")
 
@@ -520,6 +520,23 @@ describe("combined logs", () => {
       within(panel!).getByRole("heading", { name: "Starred Resources" })
     ).toBeInTheDocument()
   })
+
+  it("shows only starred resources in the list when starred logs are selected", () => {
+    customRender({
+      view: nResourceView(4),
+      path: "/r/(starred)/overview",
+      starred: ["_1", "_3"],
+    })
+
+    const overview = screen.getByLabelText("Resources overview")
+    expect(within(overview).getByText("_1", { exact: true })).toBeInTheDocument()
+    expect(within(overview).getByText("_3", { exact: true })).toBeInTheDocument()
+    expect(within(overview).queryByText("_2", { exact: true })).toBeNull()
+    expect(
+      within(overview).queryByText("(Tiltfile)", { exact: true })
+    ).toBeNull()
+    expect(screen.getByText("2 results")).toBeInTheDocument()
+  })
 })
 
 describe("keyboard", () => {
@@ -540,12 +557,12 @@ describe("keyboard", () => {
 
     userEvent.keyboard("j")
     expect(currentPath()).toBe("/r/(starred)/overview")
+    // The starred view only lists starred resources, so j moves to that one.
     userEvent.keyboard("j")
-    expect(currentPath()).toBe("/r/(Tiltfile)/overview")
-    userEvent.keyboard("j")
-    expect(currentPath()).toBe("/r/_1/overview")
+    expect(currentPath()).toBe("/r/_2/overview")
+    // Leaving the starred view restores the full list for keyboard nav.
     userEvent.keyboard("k")
-    expect(currentPath()).toBe("/r/(Tiltfile)/overview")
+    expect(currentPath()).toBe("/r/_1/overview")
   })
 
   it("moves down with the down arrow", () => {

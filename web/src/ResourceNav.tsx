@@ -44,8 +44,12 @@ export function ResourceNavProvider(
 ) {
   let validateResource = useCallback(
     (name: string): boolean => {
-      // The ALL resource should always validate
-      return props.validateResource(name) || name === ResourceName.all
+      // Builtin combined-log views should always validate
+      return (
+        props.validateResource(name) ||
+        name === ResourceName.all ||
+        name === ResourceName.starred
+      )
     },
     [props.validateResource]
   )

@@ -63,6 +63,7 @@ import {
 import { matchesResourceName } from "./ResourceNameFilter"
 import { useResourceSelection } from "./ResourceSelectionContext"
 import { resourceIsDisabled, resourceTargetType } from "./ResourceStatus"
+import { useStarredResources } from "./StarredResourcesContext"
 import {
   matchesStatusFilter,
   TableGroupStatusSummary,
@@ -361,10 +362,18 @@ export const OverviewGroupDetails = styled(AccordionDetails)`
 
 const GROUP_INFO_TOOLTIP_ID = "table-groups-info"
 
+function starredLogViewSelected(selectedResource: string): boolean {
+  return selectedResource === ResourceName.starred
+}
+
 export function TableResourceResultCount(props: { resources?: UIResource[] }) {
   const { options } = useResourceListOptions()
+  const nav = useResourceNav()
+  const filterApplied =
+    resourceListFilterApplied(options) ||
+    starredLogViewSelected(nav.selectedResource)
 
-  if (props.resources === undefined || !resourceListFilterApplied(options)) {
+  if (props.resources === undefined || !filterApplied) {
     return null
   }
 
@@ -379,8 +388,12 @@ export function TableResourceResultCount(props: { resources?: UIResource[] }) {
 
 export function TableNoMatchesFound(props: { resources?: UIResource[] }) {
   const { options } = useResourceListOptions()
+  const nav = useResourceNav()
+  const filterApplied =
+    resourceListFilterApplied(options) ||
+    starredLogViewSelected(nav.selectedResource)
 
-  if (props.resources?.length === 0 && resourceListFilterApplied(options)) {
+  if (props.resources?.length === 0 && filterApplied) {
     return <NoMatchesFound>No matching resources</NoMatchesFound>
   }
 
@@ -474,6 +487,20 @@ function applyOptionsToResources(
   })
 
   return sortByDisableStatus(filteredResources)
+}
+
+// When the starred log view is selected, narrow the list to those
+// resources so it matches the log filter.
+function applyStarredSelection(
+  resources: UIResource[],
+  selectedResource: string,
+  starredResources: string[]
+): UIResource[] {
+  if (!starredLogViewSelected(selectedResource)) {
+    return resources
+  }
+  const starred = new Set(starredResources)
+  return resources.filter((r) => starred.has(r.metadata?.name || ""))
 }
 
 export function uiResourceToCell(
@@ -993,21 +1020,30 @@ export function TableWithoutGroups({
 
 function OverviewTableContent(props: OverviewTableProps) {
   const features = useFeatures()
+  const nav = useResourceNav()
+  const { starredResources } = useStarredResources()
   const labelsEnabled = features.isEnabled(Flag.Labels)
-  const resourcesHaveLabels =
-    props.view.uiResources?.some((r) => getResourceLabels(r).length > 0) ||
-    false
 
   const { options } = useResourceListOptions()
   const logAlertIndex = useLogAlertIndex()
-  const resourceFilterApplied = resourceListFilterApplied(options)
+  const resourceFilterApplied =
+    resourceListFilterApplied(options) ||
+    starredLogViewSelected(nav.selectedResource)
 
   // Apply any display filters or options to resources, plus sort for initial view
-  const resourcesToDisplay = applyOptionsToResources(
-    props.view.uiResources,
-    options,
-    features,
-    logAlertIndex
+  const resourcesToDisplay = applyStarredSelection(
+    applyOptionsToResources(
+      props.view.uiResources,
+      options,
+      features,
+      logAlertIndex
+    ),
+    nav.selectedResource,
+    starredResources
+  )
+
+  const resourcesHaveLabels = resourcesToDisplay.some(
+    (r) => getResourceLabels(r).length > 0
   )
 
   // Table groups are displayed when feature is enabled, resources have labels,
